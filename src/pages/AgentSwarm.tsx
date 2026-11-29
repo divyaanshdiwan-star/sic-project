@@ -12,6 +12,29 @@ import { useNavigate } from 'react-router-dom';
 // Best working Groq model for chat completions with this key
 const GROQ_MODEL = 'qwen/qwen3.8-27b';
 
+// Helper: call Groq via backend proxy to avoid CORS / key exposure issues
+async function callGroq(apiKey: string, body: Record<string, unknown>) {
+  const res = await fetch('/api/groq/chat', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Groq-Api-Key': apiKey,
+    },
+    body: JSON.stringify({ model: GROQ_MODEL, max_tokens: 800, ...body }),
+  });
+
+  if (!res.ok) {
+    const errData = await res.json().catch(() => ({}));
+    throw new Error(errData?.error?.message || `Groq API error: ${res.status}`);
+  }
+
+  const data = await res.json();
+  let content = data.choices?.[0]?.message?.content || '';
+  // Strip <think>...</think> blocks that qwen sometimes emits
+  content = content.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+  return content;
+}
+
 // ============================================================================
 // AGENT DEFINITIONS
 // ============================================================================
@@ -184,25 +207,18 @@ USER PROFILE:
       let messageData: any = null;
 
       const apiKey = import.meta.env.VITE_GROQ_API_KEY;
-      if (!apiKey) throw new Error('Groq API key missing');
+      if (!apiKey) throw new Error('Groq API key missing. Set VITE_GROQ_API_KEY in .env');
 
       // --- RECRUITER LOGIC ---
       if (currentAgentId === 'recruiter' && (messageContent.toLowerCase().includes('job') || messageContent.toLowerCase().includes('search') || messageContent.toLowerCase().includes('find') || messageContent.toLowerCase().includes('looking'))) {
         toast.info('Recruiter is analyzing your request...');
 
         // STEP 1: Extract Search Params
-        const queryExtractionResponse = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${apiKey}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            model: GROQ_MODEL,
-            messages: [
-              {
-                role: 'system',
-                content: `You are an expert Job Search Query Generator. 
+        const queryContent = await callGroq(apiKey, {
+          messages: [
+            {
+              role: 'system',
+              content: `You are an expert Job Search Query Generator. 
                 Extract the best "search_query" and "location" from the user's message and profile.
                 
                 USER PROFILE:
@@ -210,24 +226,22 @@ USER PROFILE:
                 - Skills: ${userProfile?.skills?.join(', ')}
                 - Location: ${userProfile?.location}
 
-                Return ONLY valid JSON (no markdown, no explanation):
+                Return ONLY valid JSON (no markdown, no explanation, no thinking):
                 {
                   "search_query": "string (e.g. 'Senior React Developer')",
                   "location": "string (e.g. 'San Francisco' or 'Remote')"
                 }`
-              },
-              { role: 'user', content: messageContent }
-            ],
-            temperature: 0.1
-          })
+            },
+            { role: 'user', content: messageContent }
+          ],
+          temperature: 0.1
         });
 
-        const queryData = await queryExtractionResponse.json();
         let searchParams = { search_query: userProfile?.current_position || 'Software Engineer', location: userProfile?.location || '' };
 
         try {
-          const content = queryData.choices[0].message.content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
-          searchParams = JSON.parse(content);
+          const cleaned = queryContent.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+          searchParams = JSON.parse(cleaned);
         } catch (e) {
           console.error('Failed to parse query extraction', e);
         }
@@ -240,18 +254,11 @@ USER PROFILE:
 
           if (jobs && jobs.results && jobs.results.length > 0) {
             // STEP 3: Analyze Results with Llama
-            const analysisResponse = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-              method: 'POST',
-              headers: {
-                'Authorization': `Bearer ${apiKey}`,
-                'Content-Type': 'application/json'
-              },
-              body: JSON.stringify({
-                model: GROQ_MODEL,
-                messages: [
-                  {
-                    role: 'system',
-                    content: `You are a Senior Technical Recruiter. I will provide a list of job results.
+            const analysisContent = await callGroq(apiKey, {
+              messages: [
+                {
+                  role: 'system',
+                  content: `You are a Senior Technical Recruiter. I will provide a list of job results.
                     Your task is to:
                     1. Select the top 3 most relevant jobs for the user based on their profile.
                     2. Write a brief, encouraging summary explaining WHY these are good matches.
@@ -264,14 +271,12 @@ USER PROFILE:
                     ${JSON.stringify(jobs.results.slice(0, 5).map((j: any) => ({ title: j.title, company: j.company?.display_name, description: j.description?.substring(0, 200) })))}
                     
                     Keep the response conversational and professional.`
-                  }
-                ],
-                temperature: 0.7
-              })
+                }
+              ],
+              temperature: 0.7
             });
 
-            const analysisData = await analysisResponse.json();
-            responseContent = analysisData.choices[0]?.message?.content || `I found ${jobs.results.length} jobs matching your criteria.`;
+            responseContent = analysisContent || `I found ${jobs.results.length} jobs matching your criteria.`;
             messageType = 'job-list';
             messageData = jobs.results.slice(0, 5);
           } else {
@@ -284,29 +289,33 @@ USER PROFILE:
       }
 
       // --- PLANNER LOGIC ---
-      else if (currentAgentId === 'planner' && (messageContent.toLowerCase().includes('plan') || messageContent.toLowerCase().includes('goal'))) {
-        responseContent = "Based on your profile, I've designed a weekly plan for you:\n\n**Week 1 Goals:**\n1. Apply to 5 senior roles\n2. Network with 3 industry peers\n3. Complete 1 system design mock interview\n\nShall I break this down into daily tasks?";
+      else if (currentAgentId === 'planner') {
+        responseContent = await callGroq(apiKey, {
+          messages: [
+            {
+              role: 'system',
+              content: `You are an expert Career Planner. ${profileContext}
+              
+              Help the user with career planning, weekly goals, daily tasks, and strategic career advice.
+              Be specific, actionable, and encouraging. Format plans with bullet points and clear structure.`
+            },
+            ...(conversations[currentAgentId] || []).map(m => ({ role: m.role, content: m.content })),
+            { role: 'user', content: messageContent }
+          ],
+          temperature: 0.7,
+          max_tokens: 800
+        });
         messageType = 'plan';
       }
 
       // --- ANALYZER LOGIC (REAL PARSING) ---
       else if (currentAgentId === 'analyzer' && (messageContent.toLowerCase().includes('analyze') || messageContent.toLowerCase().includes('resume') || messageContent.toLowerCase().includes('score'))) {
 
-        // If message contains "I've uploaded", it has the real resume text
-        const isFileUpload = messageContent.includes("I've uploaded");
-
-        const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${apiKey}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            model: GROQ_MODEL,
-            messages: [
-              {
-                role: 'system',
-                content: `You are an expert Resume Analyzer and Career Coach.
+        responseContent = await callGroq(apiKey, {
+          messages: [
+            {
+              role: 'system',
+              content: `You are an expert Resume Analyzer and Career Coach.
                 Analyze the user's resume content provided in the message.
                 
                 Output a structured analysis in this format:
@@ -329,15 +338,11 @@ USER PROFILE:
                 [One paragraph of actionable advice]
                 
                 Be critical but encouraging. If the input is just a profile summary, analyze that.`
-              },
-              { role: 'user', content: messageContent }
-            ],
-            temperature: 0.7
-          })
+            },
+            { role: 'user', content: messageContent }
+          ],
+          temperature: 0.7
         });
-
-        const data = await response.json();
-        responseContent = data.choices[0]?.message?.content || "I couldn't analyze the resume at this moment.";
         messageType = 'analysis';
       }
 
@@ -345,36 +350,23 @@ USER PROFILE:
       else {
         const agent = AGENTS[currentAgentId as keyof typeof AGENTS];
 
-        const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${apiKey}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            model: GROQ_MODEL,
-            messages: [
-              {
-                role: 'system',
-                content: `You are the ${agent.name} (${agent.role}). ${agent.description}.
+        responseContent = await callGroq(apiKey, {
+          messages: [
+            {
+              role: 'system',
+              content: `You are the ${agent.name} (${agent.role}). ${agent.description}.
                 
                 ${profileContext}
                 
                 Your tone should be professional, helpful, and specific to your role.
                 Keep responses concise and actionable.`
-              },
-              ...(conversations[currentAgentId] || []).map(m => ({ role: m.role, content: m.content })),
-              { role: 'user', content: messageContent }
-            ],
-            temperature: 0.7,
-            max_tokens: 1024
-          })
+            },
+            ...(conversations[currentAgentId] || []).map(m => ({ role: m.role, content: m.content })),
+            { role: 'user', content: messageContent }
+          ],
+          temperature: 0.7,
+          max_tokens: 800
         });
-
-        const data = await response.json();
-        responseContent = data.choices[0]?.message?.content || "I'm having trouble thinking right now.";
-        // Strip <think>...</think> blocks that qwen sometimes emits
-        responseContent = responseContent.replace(/<think>[\s\S]*?<\/think>/gi, '').trim() || "I'm having trouble thinking right now.";
       }
 
       const assistantMessage: Message = {
@@ -387,12 +379,12 @@ USER PROFILE:
 
       setConversations(prev => ({
         ...prev,
-        [currentAgentId]: [...(prev[currentAgentId] || []), userMessage, assistantMessage]
+        [currentAgentId]: [...(prev[currentAgentId] || []), assistantMessage]
       }));
 
     } catch (error) {
-      console.error('Error:', error);
-      toast.error('Failed to get response');
+      console.error('Agent Swarm Error:', error);
+      toast.error(`Failed to get response: ${error instanceof Error ? error.message : 'Unknown error'}`);
     } finally {
       setIsLoading(false);
     }

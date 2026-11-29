@@ -957,6 +957,41 @@ ${profileSnapshot?.full_name || 'Your candidate'}
   }
 });
 
+// ==================== GROQ PROXY ====================
+// Proxies chat completion requests to Groq API so the browser
+// doesn't need direct CORS access or the API key exposed client-side.
+const GROQ_API_KEY = process.env.GROQ_API_KEY || '';
+
+app.post('/api/groq/chat', async (req, res) => {
+  const apiKey = req.headers['x-groq-api-key'] || GROQ_API_KEY;
+  if (!apiKey) {
+    return res.status(400).json({ error: 'Groq API key not configured' });
+  }
+
+  try {
+    const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(req.body),
+    });
+
+    const data = await groqRes.json();
+
+    if (!groqRes.ok) {
+      console.error('Groq API error:', data);
+      return res.status(groqRes.status).json(data);
+    }
+
+    return res.json(data);
+  } catch (error) {
+    console.error('Groq proxy error:', error);
+    return res.status(500).json({ error: 'Failed to reach Groq API' });
+  }
+});
+
 // ==================== QUIZ HISTORY & SCORES ====================
 const quizHistoryStore = new Map();
 
