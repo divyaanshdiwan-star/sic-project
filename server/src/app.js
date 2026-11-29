@@ -644,8 +644,11 @@ app.post('/api/jobs/search', async (req, res) => {
   cacheMisses++;
 
   try {
-    // RapidAPI credentials (can be overridden with RAPIDAPI_KEY env var)
-    const RAPIDAPI_KEY = process.env.RAPIDAPI_KEY || 'c5b9bfa7fbmshf020f8d59db3005p1d3fabjsn350c18b182ae';
+    // RapidAPI credentials from environment
+    const RAPIDAPI_KEY = process.env.RAPIDAPI_KEY;
+    if (!RAPIDAPI_KEY) {
+      return res.status(500).json({ error: 'RAPIDAPI_KEY is not configured in server/.env' });
+    }
     const RAPIDAPI_HOST = 'jsearch.p.rapidapi.com';
 
     // Build query parameters for JSearch API
