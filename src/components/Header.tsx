@@ -1,92 +1,97 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '@/components/AuthProvider';
 import { ModeToggle } from '@/components/mode-toggle';
 import { HorizonLogo } from '@/components/HorizonLogo';
-import { Target } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import {
+  BarChart2,
+  FileText,
+  Network,
+  Bot,
+  BookOpen,
+  User,
+  Map,
+} from 'lucide-react';
 
 interface HeaderProps {
   showBackButton?: boolean;
   className?: string;
 }
 
-export const Header = ({ showBackButton = true, className = '' }: HeaderProps) => {
+export const Header = ({ className = '' }: HeaderProps) => {
   const { user } = useAuth();
+  const location = useLocation();
+
+  const isActive = (path: string) =>
+    location.pathname === path || location.pathname.startsWith(path + '/');
+
+  const navLinkClass = (path: string) =>
+    `flex items-center gap-1.5 text-sm font-medium transition-colors px-3 py-1.5 rounded-md whitespace-nowrap ${
+      isActive(path)
+        ? 'text-foreground bg-accent'
+        : 'text-muted-foreground hover:text-foreground hover:bg-accent/60'
+    }`;
 
   return (
-    <header className={`horizon-site-header sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 ${className}`}>
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-3">
-        <div className="horizon-header-row flex items-center justify-between">
+    <header className={`horizon-site-header sticky top-0 z-50 w-full border-b border-border/50 bg-background/90 backdrop-blur-md ${className}`}>
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-14">
           {/* Logo */}
-          <Link to="/" className="flex items-center">
+          <Link to="/" className="flex items-center shrink-0 mr-6">
             <HorizonLogo size="md" variant="dark" />
           </Link>
 
-          <nav className="horizon-site-nav flex items-center space-x-1 sm:space-x-6">
-            {showBackButton && (
-              <Link 
-                to="/" 
-                className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors px-3 py-2 rounded-md hover:bg-accent"
-              >
-                ← Home
-              </Link>
-            )}
-            <Link 
-              to="/insights" 
-              className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors px-3 py-2 rounded-md hover:bg-accent"
-            >
+          {/* Nav links */}
+          <nav className="flex items-center gap-0.5 overflow-x-auto">
+            <Link to="/insights" className={navLinkClass('/insights')}>
+              <BarChart2 className="w-3.5 h-3.5 shrink-0" />
               Insights
             </Link>
-            {/* === Add ATS Assessment Nav Link === */}
-            <Link 
-              to="/ats-assessment"
-              className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors px-3 py-2 rounded-md hover:bg-accent"
-            >
-              ATS Assessment
+
+            <Link to="/ats-assessment" className={navLinkClass('/ats-assessment')}>
+              <FileText className="w-3.5 h-3.5 shrink-0" />
+              ATS Score
             </Link>
-            {/* === Add Skill Graph Link === */}
-            <Link 
-              to="/skill-graph"
-              className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors px-3 py-2 rounded-md hover:bg-accent"
-            >
-              🗺️ Skill Graph
+
+            <Link to="/skill-graph" className={navLinkClass('/skill-graph')}>
+              <Network className="w-3.5 h-3.5 shrink-0" />
+              Skill Graph
             </Link>
-            {/* === AI Career Agents === */}
+
             {user && (
-              <Link 
-                to="/agent-swarm"
-                className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors px-3 py-2 rounded-md hover:bg-accent"
-              >
-                🤖 AI Agents
+              <Link to="/agent-swarm" className={navLinkClass('/agent-swarm')}>
+                <Bot className="w-3.5 h-3.5 shrink-0" />
+                AI Agents
               </Link>
             )}
-            {/* === Add Resume Builder Link (optional, usually for authenticated users) === */}
+
             {user && (
-              <>
-                <Link 
-                  to="/resume"
-                  className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors px-3 py-2 rounded-md hover:bg-accent"
-                >
-                  Resume Builder
-                </Link>
-                <Link 
-                  to="/profile" 
-                  className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors px-3 py-2 rounded-md hover:bg-accent"
-                >
-                  Profile
-                </Link>
-              </>
+              <Link to="/resume" className={navLinkClass('/resume')}>
+                <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                Resume
+              </Link>
             )}
-            {/* Roadmap Builder Link */}
-            <Link to="/roadmap">
-              <Button variant="ghost" className="text-foreground hover:text-primary">
-                <Target className="w-4 h-4 mr-2" />
-                Roadmap Builder
-              </Button>
+
+            {user && (
+              <Link to="/profile" className={navLinkClass('/profile')}>
+                <User className="w-3.5 h-3.5 shrink-0" />
+                Profile
+              </Link>
+            )}
+
+            <Link
+              to="/roadmap"
+              className={`flex items-center gap-1.5 text-sm font-medium px-3 py-1.5 rounded-md transition-colors ml-1 whitespace-nowrap ${
+                isActive('/roadmap')
+                  ? 'bg-primary text-primary-foreground'
+                  : 'bg-primary/10 text-primary hover:bg-primary/20'
+              }`}
+            >
+              <Map className="w-3.5 h-3.5 shrink-0" />
+              Roadmap
             </Link>
           </nav>
-          
-          <div className="flex items-center gap-2">
+
+          <div className="flex items-center gap-2 ml-4 shrink-0">
             <ModeToggle />
           </div>
         </div>

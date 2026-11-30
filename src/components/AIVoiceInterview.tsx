@@ -278,6 +278,7 @@ const AIVoiceInterview: React.FC = () => {
   const voiceInitialized = useRef(false);
   const currentQuestionRef = useRef<string>("");
   const autoSubmitTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const handleAutoSubmitRef = useRef<(transcript: string) => void>(() => {});
 
   // Handle auto-submit from silence detection (defined first to be used in useEffect)
   const handleAutoSubmit = useCallback(async (transcript: string) => {
@@ -307,7 +308,7 @@ const AIVoiceInterview: React.FC = () => {
               toast.info("Follow-up question incoming...", { duration: 2000 });
             }
           } else {
-            voiceService.stopContinuousMode();
+            voiceService.cleanup();
             toast.success("Interview complete! Generating feedback...");
             await getAIFeedback();
             navigate("/interview-feedback");
@@ -320,7 +321,11 @@ const AIVoiceInterview: React.FC = () => {
     }, 500);
   }, [aiInterview.isProcessing, submitAIAnswer, getAIFeedback, navigate]);
 
-  // Initialize voice service
+  useEffect(() => {
+    handleAutoSubmitRef.current = handleAutoSubmit;
+  }, [handleAutoSubmit]);
+
+  // Initialize voice service (runs once on mount so event subscription is never lost)
   useEffect(() => {
     let unsubscribe: (() => void) | undefined;
     
@@ -354,7 +359,7 @@ const AIVoiceInterview: React.FC = () => {
               const transcript = data as string;
               if (transcript.trim().length > 20) {
                 console.log('🤫 Silence detected, auto-submitting...');
-                handleAutoSubmit(transcript);
+                handleAutoSubmitRef.current(transcript);
               }
             } else if (event === 'error') {
               const error = data as Error;
@@ -393,16 +398,13 @@ const AIVoiceInterview: React.FC = () => {
     
     return () => {
       unsubscribe?.();
-      // Don't cleanup voice service - it's a singleton
-      // Just stop listening if active
-      if (voiceState.isListening) {
-        voiceService.stopListening();
-      }
+      voiceInitialized.current = false;
+      voiceService.cleanup();
       if (autoSubmitTimeoutRef.current) {
         clearTimeout(autoSubmitTimeoutRef.current);
       }
     };
-  }, [handleAutoSubmit]);
+  }, []);
 
   // Start continuous listening mode (like ChatGPT) - defined early for speakQuestion
   const startContinuousListening = useCallback(async () => {
@@ -442,10 +444,11 @@ const AIVoiceInterview: React.FC = () => {
           // Auto-start listening after AI finishes speaking (continuous mode)
           if (continuousMode && !aiInterview.isProcessing) {
             setTimeout(() => {
-              if (!voiceState.isListening) {
+              const state = voiceService.getState();
+              if (!state.isListening && !state.isSpeaking && !window.speechSynthesis?.speaking) {
                 startContinuousListening();
               }
-            }, 500);
+            }, 550);
           }
         },
       });
@@ -453,7 +456,7 @@ const AIVoiceInterview: React.FC = () => {
       console.warn('Speech synthesis error:', error);
     }
     setIsSpeaking(false);
-  }, [continuousMode, aiInterview.isProcessing, voiceState.isListening, startContinuousListening]);
+  }, [continuousMode, aiInterview.isProcessing, startContinuousListening]);
 
   useEffect(() => {
     if (
@@ -477,9 +480,9 @@ const AIVoiceInterview: React.FC = () => {
       setSetupPhase('interview');
       toast.success("Interview started! Good luck!");
       
-      // Enable continuous mode by default
-      if (continuousMode) {
-        setTimeout(() => startContinuousListening(), 1500);
+      // If audio is muted, start listening right away; otherwise speakQuestion's onEnd will start listening
+      if (continuousMode && !audioEnabled) {
+        setTimeout(() => startContinuousListening(), 500);
       }
     } catch (error) {
       toast.error("Failed to start interview");
@@ -497,6 +500,11 @@ const AIVoiceInterview: React.FC = () => {
       }
     } else {
       try {
+        // Stop AI speech if user manually starts recording
+        if (window.speechSynthesis?.speaking) {
+          window.speechSynthesis.cancel();
+          setIsSpeaking(false);
+        }
         if (continuousMode) {
           await startContinuousListening();
         } else {
@@ -552,9 +560,7 @@ const AIVoiceInterview: React.FC = () => {
         }
       } else {
         // Interview complete
-        if (continuousMode) {
-          stopContinuousListening();
-        }
+        voiceService.cleanup();
         toast.success("Interview complete! Generating feedback...");
         await getAIFeedback();
         navigate("/interview-feedback");
@@ -587,9 +593,9 @@ const AIVoiceInterview: React.FC = () => {
   };
 
   const handleEndInterview = async () => {
-    if (continuousMode) {
-      stopContinuousListening();
-    }
+    voiceService.cleanup();
+    setIsListening(false);
+    setIsSpeaking(false);
     endAIInterview();
     await getAIFeedback();
     navigate("/interview-feedback");
@@ -781,18 +787,6 @@ const AIVoiceInterview: React.FC = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-white dark:from-slate-900 dark:to-slate-800 p-4 md:p-6">
       <div className="max-w-4xl mx-auto">
-        {/* Debug Panel - Remove in production */}
-        {import.meta.env.DEV && (
-          <div className="mb-4 p-4 bg-yellow-100 dark:bg-yellow-900/30 rounded-lg text-xs font-mono">
-            <p>🐛 DEBUG:</p>
-            <p>currentQuestion: {aiInterview.currentQuestion ? 'EXISTS' : 'NULL'}</p>
-            <p>isProcessing: {String(aiInterview.isProcessing)}</p>
-            <p>currentResponse length: {currentResponse.length}</p>
-            <p>isListening: {String(isListening)}</p>
-            <p>continuousMode: {String(continuousMode)}</p>
-          </div>
-        )}
-        
         <div className="mb-4">
           <BackButton to="/interview-home" label="Back to Interview Home" />
         </div>

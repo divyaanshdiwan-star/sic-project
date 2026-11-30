@@ -57,6 +57,7 @@ class VoiceAIService {
   private audioContext: AudioContext | null = null;
   private analyser: AnalyserNode | null = null;
   private mediaStream: MediaStream | null = null;
+  private mediaStreamSource: MediaStreamAudioSourceNode | null = null;
   private callbacks: VoiceEventCallback[] = [];
   private currentTranscript: string = '';
   private isInitialized: boolean = false;
@@ -264,6 +265,11 @@ class VoiceAIService {
 
     // @ts-expect-error - onresult exists on SpeechRecognition
     this.recognition.onresult = (event: SpeechRecognitionEvent) => {
+      // Ignore any audio picked up while AI TTS is speaking to prevent speaker bleed
+      if (this.state.isSpeaking || this.synthesis?.speaking) {
+        return;
+      }
+
       // Reset network retry counters - we're receiving speech data, so connection is working
       this.networkRetryCount = 0;
       this.totalNetworkErrors = 0;
@@ -613,10 +619,12 @@ class VoiceAIService {
         await this.audioContext.resume();
       }
       
-      // Connect to audio analyser for visualization
+      // Connect to audio analyser for visualization (reuse single source node to avoid audio glitches)
       if (this.audioContext && this.analyser && this.mediaStream) {
-        const source = this.audioContext.createMediaStreamSource(this.mediaStream);
-        source.connect(this.analyser);
+        if (!this.mediaStreamSource) {
+          this.mediaStreamSource = this.audioContext.createMediaStreamSource(this.mediaStream);
+          this.mediaStreamSource.connect(this.analyser);
+        }
         this.startAudioLevelMonitoring();
       }
     } catch (error) {
@@ -659,21 +667,24 @@ class VoiceAIService {
    */
   pauseListening(): void {
     this.autoRestartEnabled = false;
+    this.clearSilenceTimer();
     if (this.recognition) {
       try {
-        this.recognition.stop();
+        this.recognition.abort();
       } catch (e) {
         // Ignore
       }
     }
+    this.updateState({ isListening: false, mode: 'speaking' });
   }
 
   /**
    * Resume listening after pause
    */
   resumeListening(): void {
-    if (this.continuousMode) {
+    if (this.continuousMode && !this.state.isSpeaking && !this.synthesis?.speaking) {
       this.autoRestartEnabled = true;
+      this.currentTranscript = '';
       this.startRecognition();
     }
   }
@@ -721,13 +732,13 @@ class VoiceAIService {
         this.updateState({ isSpeaking: false, mode: wasListening ? 'listening' : 'idle' });
         options.onEnd?.();
         
-        // Resume listening if in continuous mode
+        // Resume listening after a short echo-decay delay if in continuous mode
         if (this.continuousMode && wasListening) {
           setTimeout(() => {
-            if (this.continuousMode) {
+            if (this.continuousMode && !this.state.isSpeaking && !this.synthesis?.speaking) {
               this.resumeListening();
             }
-          }, 300);
+          }, 500);
         }
         
         resolve();
@@ -739,7 +750,11 @@ class VoiceAIService {
         
         // Resume listening even on error
         if (this.continuousMode && wasListening) {
-          this.resumeListening();
+          setTimeout(() => {
+            if (this.continuousMode && !this.state.isSpeaking && !this.synthesis?.speaking) {
+              this.resumeListening();
+            }
+          }, 500);
         }
         
         resolve(); // Resolve instead of reject to not break the flow
@@ -750,53 +765,20 @@ class VoiceAIService {
   }
 
   /**
-   * Speak with natural pauses between sentences (ElevenLabs-style)
+   * Speak text smoothly as a single utterance (avoids sentence-splitting audio tears)
    */
   async speakNaturally(text: string, options: {
     onStart?: () => void;
     onEnd?: () => void;
     onSentence?: (sentence: string) => void;
   } = {}): Promise<void> {
-    // Split into sentences for natural pauses
-    const sentences = text.match(/[^.!?]+[.!?]+/g) || [text];
-    
-    options.onStart?.();
-    this.updateState({ isSpeaking: true, mode: 'speaking' });
-    
-    // Pause listening while speaking
-    const wasListening = this.state.isListening;
-    if (wasListening) {
-      this.pauseListening();
-    }
-    
-    for (let i = 0; i < sentences.length; i++) {
-      const sentence = sentences[i].trim();
-      if (!sentence) continue;
-      
-      options.onSentence?.(sentence);
-      
-      await this.speak(sentence, {
-        rate: 0.92, // Slightly slower for natural feel
-        pitch: 1.0,
-      });
-      
-      // Natural pause between sentences (150-250ms)
-      if (i < sentences.length - 1) {
-        await new Promise(resolve => setTimeout(resolve, 180));
-      }
-    }
-    
-    this.updateState({ isSpeaking: false, mode: wasListening ? 'listening' : 'idle' });
-    options.onEnd?.();
-    
-    // Resume listening if continuous mode
-    if (this.continuousMode && wasListening) {
-      setTimeout(() => {
-        if (this.continuousMode) {
-          this.resumeListening();
-        }
-      }, 300);
-    }
+    options.onSentence?.(text);
+    await this.speak(text, {
+      rate: 0.94,
+      pitch: 1.0,
+      onStart: options.onStart,
+      onEnd: options.onEnd,
+    });
   }
 
   /**
@@ -882,6 +864,15 @@ class VoiceAIService {
     };
     
     // Add audio track
+    if (this.mediaStreamSource) {
+      try {
+        this.mediaStreamSource.disconnect();
+      } catch (e) {
+        // Ignore
+      }
+      this.mediaStreamSource = null;
+    }
+
     if (this.mediaStream) {
       this.mediaStream.getAudioTracks().forEach(track => {
         this.peerConnection?.addTrack(track, this.mediaStream!);
@@ -1044,17 +1035,37 @@ class VoiceAIService {
     this.stopSpeaking();
     this.closeWebRTC();
     this.clearSilenceTimer();
+
+    if (this.recognition) {
+      try {
+        this.recognition.abort();
+      } catch (e) {
+        // Ignore
+      }
+    }
     
     // Stop media stream
+    if (this.mediaStreamSource) {
+      try {
+        this.mediaStreamSource.disconnect();
+      } catch (e) {
+        // Ignore
+      }
+      this.mediaStreamSource = null;
+    }
+
     if (this.mediaStream) {
       this.mediaStream.getTracks().forEach(track => track.stop());
       this.mediaStream = null;
     }
     
     if (this.audioContext) {
-      this.audioContext.close();
+      if (this.audioContext.state !== 'closed') {
+        this.audioContext.close().catch(() => {});
+      }
       this.audioContext = null;
     }
+    this.analyser = null;
     
     this.callbacks = [];
     this.isInitialized = false;

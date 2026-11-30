@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useInterview } from "@/contexts/InterviewContext";
@@ -84,6 +84,11 @@ const ClassicInterviewSession = () => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const recognitionRef = useRef<SpeechRecognition | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const isSpeakingRef = useRef(false);
+  const finalTranscriptRef = useRef("");
+  const wantsListeningRef = useRef(false);
+  const hasSpokenFirstQuestionRef = useRef(false);
   
   const [currentResponse, setCurrentResponse] = useState("");
   const [responses, setResponses] = useState<string[]>([]);
@@ -96,8 +101,24 @@ const ClassicInterviewSession = () => {
   const [posture, setPosture] = useState<PostureData | null>(null);
   const [detectorReady, setDetectorReady] = useState(false);
 
+  const stopCamera = useCallback(() => {
+    facialExpressionDetector.stop();
+    if (mediaStreamRef.current) {
+      mediaStreamRef.current.getTracks().forEach(track => track.stop());
+      mediaStreamRef.current = null;
+    }
+    if (videoRef.current && videoRef.current.srcObject) {
+      const stream = videoRef.current.srcObject as MediaStream;
+      stream.getTracks().forEach(track => track.stop());
+      videoRef.current.srcObject = null;
+    }
+    setCameraActive(false);
+  }, []);
+
   // Set up camera and face detection for video mode
   useEffect(() => {
+    let isCancelled = false;
+
     const setupCamera = async () => {
       if (interviewMode === "video" && videoRef.current && canvasRef.current) {
         try {
@@ -145,6 +166,13 @@ const ClassicInterviewSession = () => {
               }
             });
           }
+
+          if (isCancelled) {
+            stream.getTracks().forEach(track => track.stop());
+            return;
+          }
+
+          mediaStreamRef.current = stream;
 
           if (videoRef.current) {
             // Apply video quality improvements
@@ -233,33 +261,39 @@ const ClassicInterviewSession = () => {
       }
     };
 
-    // Auto start the interview with a delay
-    const timer = setTimeout(() => {
-      if (currentQuestionIndex === 0) {
-        speakQuestion(questions[0]);
-      }
-    }, 1000);
-    
     if (interviewMode === "video") {
       setupCamera();
     }
     
     return () => {
-      clearTimeout(timer);
+      isCancelled = true;
+      stopCamera();
+    };
+  }, [interviewMode, stopCamera]);
+
+  // Speak first question once questions are loaded
+  useEffect(() => {
+    if (questions.length > 0 && currentQuestionIndex === 0 && !hasSpokenFirstQuestionRef.current) {
+      const timer = setTimeout(() => {
+        if (!hasSpokenFirstQuestionRef.current) {
+          hasSpokenFirstQuestionRef.current = true;
+          speakQuestion(questions[0]);
+        }
+      }, 600);
+      return () => clearTimeout(timer);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [questions, currentQuestionIndex]);
+
+  // Cancel speech synthesis on unmount
+  useEffect(() => {
+    return () => {
       if (window.speechSynthesis) {
         window.speechSynthesis.cancel();
       }
-      
-      // Stop face detector
-      facialExpressionDetector.stop();
-      
-      // Clean up camera
-      if (cameraActive && videoRef.current && videoRef.current.srcObject) {
-        const stream = videoRef.current.srcObject as MediaStream;
-        stream.getTracks().forEach(track => track.stop());
-      }
+      isSpeakingRef.current = false;
     };
-  }, [interviewMode, questions, currentQuestionIndex, setAnswers, cameraActive]);
+  }, []);
 
   // Initialize speech recognition for audio and video modes
   useEffect(() => {
@@ -273,26 +307,53 @@ const ClassicInterviewSession = () => {
         recognitionRef.current.lang = 'en-US';
         
         recognitionRef.current.onresult = (event: SpeechRecognitionEvent) => {
-          const last = event.results.length - 1;
-          const transcript = event.results[last][0].transcript;
-          
-          setCurrentResponse(prev => {
-            // If it's a final result, append it to the current response
-            if (event.results[last].isFinal) {
-              return prev + " " + transcript;
+          // Ignore speech recognition while the AI narrator is speaking the question
+          if (isSpeakingRef.current || window.speechSynthesis?.speaking) {
+            return;
+          }
+
+          let interimTranscript = "";
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const result = event.results[i];
+            const transcript = result[0].transcript;
+            if (result.isFinal) {
+              finalTranscriptRef.current += (finalTranscriptRef.current ? " " : "") + transcript.trim();
+            } else {
+              interimTranscript += transcript;
             }
-            // Otherwise, just update the current response
-            return transcript;
-          });
+          }
+
+          const combined = [finalTranscriptRef.current, interimTranscript.trim()]
+            .filter(Boolean)
+            .join(" ");
+          setCurrentResponse(combined);
         };
         
-        recognitionRef.current.onerror = (event) => {
-          console.error("Speech recognition error:", event);
+        recognitionRef.current.onerror = (event: any) => {
+          const errorType = event?.error;
+          if (errorType === 'no-speech' || errorType === 'aborted') {
+            // Non-fatal: onend will restart if user still wants to record
+            return;
+          }
+          console.error("Speech recognition error:", errorType || event);
+          wantsListeningRef.current = false;
           setIsListening(false);
         };
         
         recognitionRef.current.onend = () => {
-          setIsListening(false);
+          if (wantsListeningRef.current && !isSpeakingRef.current && recognitionRef.current) {
+            setTimeout(() => {
+              if (wantsListeningRef.current && !isSpeakingRef.current && recognitionRef.current) {
+                try {
+                  recognitionRef.current.start();
+                } catch (e) {
+                  // Already started or unavailable
+                }
+              }
+            }, 200);
+          } else {
+            setIsListening(false);
+          }
         };
       } else {
         toast.error("Speech recognition is not supported in your browser.");
@@ -300,22 +361,46 @@ const ClassicInterviewSession = () => {
     }
     
     return () => {
+      wantsListeningRef.current = false;
       if (recognitionRef.current) {
-        recognitionRef.current.stop();
+        try {
+          recognitionRef.current.abort();
+        } catch (e) {
+          // Ignore
+        }
       }
     };
   }, [interviewMode]);
 
   const toggleListening = () => {
     if (isListening) {
+      wantsListeningRef.current = false;
       if (recognitionRef.current) {
-        recognitionRef.current.stop();
+        try {
+          recognitionRef.current.stop();
+        } catch (e) {
+          // Ignore
+        }
       }
       setIsListening(false);
     } else {
+      // Stop the narrator from reading the question so it doesn't bleed into the mic
+      if (window.speechSynthesis && (window.speechSynthesis.speaking || isSpeakingRef.current)) {
+        window.speechSynthesis.cancel();
+        isSpeakingRef.current = false;
+        setIsSpeaking(false);
+      }
       if (recognitionRef.current) {
-        recognitionRef.current.start();
-        setIsListening(true);
+        finalTranscriptRef.current = currentResponse.trim();
+        wantsListeningRef.current = true;
+        try {
+          recognitionRef.current.start();
+          setIsListening(true);
+        } catch (e) {
+          console.warn("Speech recognition start error:", e);
+          wantsListeningRef.current = false;
+          setIsListening(false);
+        }
       }
     }
   };
@@ -335,8 +420,13 @@ const ClassicInterviewSession = () => {
     addAnswer(currentResponse.trim());
     
     // Stop listening if active
+    wantsListeningRef.current = false;
     if (isListening && recognitionRef.current) {
-      recognitionRef.current.stop();
+      try {
+        recognitionRef.current.stop();
+      } catch (e) {
+        // Ignore
+      }
       setIsListening(false);
     }
     
@@ -344,6 +434,7 @@ const ClassicInterviewSession = () => {
     if (currentQuestionIndex < questions.length - 1) {
       setCurrentQuestionIndex(currentQuestionIndex + 1);
       setCurrentResponse("");
+      finalTranscriptRef.current = "";
       
       // Speak the next question after a short delay
       setTimeout(() => {
@@ -351,6 +442,7 @@ const ClassicInterviewSession = () => {
       }, 500);
     } else {
       setInterviewComplete(true);
+      stopCamera();
       
       // Generate feedback based on all answers
       setTimeout(() => {
@@ -368,6 +460,20 @@ const ClassicInterviewSession = () => {
   };
 
   const endInterview = () => {
+    wantsListeningRef.current = false;
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.abort();
+      } catch (e) {
+        // Ignore
+      }
+    }
+    setIsListening(false);
+    stopCamera();
+    if (window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
+    isSpeakingRef.current = false;
     // Generate feedback before navigating
     generateFeedback();
     navigate("/interview-feedback");
@@ -381,6 +487,8 @@ const ClassicInterviewSession = () => {
     
     if ((interviewMode === "audio" || interviewMode === "video") && audioEnabled && window.speechSynthesis) {
       window.speechSynthesis.cancel();
+      isSpeakingRef.current = true;
+      setIsSpeaking(true);
       
       const utterance = new window.SpeechSynthesisUtterance(question);
       
@@ -398,15 +506,18 @@ const ClassicInterviewSession = () => {
       }
       
       utterance.onstart = () => {
+        isSpeakingRef.current = true;
         setIsSpeaking(true);
       };
       
       utterance.onend = () => {
+        isSpeakingRef.current = false;
         setIsSpeaking(false);
       };
       
       utterance.onerror = () => {
         console.error("Speech synthesis error");
+        isSpeakingRef.current = false;
         setIsSpeaking(false);
       };
       
@@ -419,6 +530,7 @@ const ClassicInterviewSession = () => {
     
     if (audioEnabled && isSpeaking && window.speechSynthesis) {
       window.speechSynthesis.cancel();
+      isSpeakingRef.current = false;
       setIsSpeaking(false);
     }
   };
