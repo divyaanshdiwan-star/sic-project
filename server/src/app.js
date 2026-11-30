@@ -132,12 +132,12 @@ const ColdEmailBodySchema = z.object({
   userId: z.string().min(1),
   jobRole: z.string().min(1),
   company: z.string().min(1),
-  jobDescription: z.string().min(30).max(8000).optional(),
-  jobUrl: z.string().url().optional(),
+  jobDescription: z.string().min(1).max(8000).optional(),
+  jobUrl: z.string().url().optional().or(z.literal('')),
   tone: z.enum(['formal', 'friendly', 'concise', 'persuasive', 'bold']),
   recruiterName: z.string().optional(),
   save: z.boolean().optional().default(false),
-}).refine((data) => data.jobDescription || data.jobUrl, {
+}).refine((data) => (data.jobDescription && data.jobDescription.trim().length > 0) || (data.jobUrl && data.jobUrl.trim().length > 0), {
   message: 'Either jobDescription or jobUrl is required',
   path: ['jobDescription'],
 });

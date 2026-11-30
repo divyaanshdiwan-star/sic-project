@@ -98,11 +98,11 @@ const Profile = () => {
         ]);
         setSelectedSkills(Array.isArray(skills) ? skills : []);
         setUserProfile(profile);
+        skillsLoadedRef.current = true;
       } catch (e) {
         console.warn('Failed to load user data', e);
         toast.error('Failed to load your profile data');
       } finally {
-        skillsLoadedRef.current = true;
         setIsInitialLoad(false);
       }
     };
@@ -112,18 +112,14 @@ const Profile = () => {
     };
   }, [user?.id]);
 
-  useEffect(() => {
-    const sync = async () => {
-      if (!user?.id) return;
-      if (!skillsLoadedRef.current) return;
-      try {
-        await saveUserSkills(user.id, selectedSkills);
-      } catch (e) {
+  const handleSkillsChange = (newSkills: string[]) => {
+    setSelectedSkills(newSkills);
+    if (user?.id) {
+      saveUserSkills(user.id, newSkills).catch((e) => {
         console.warn('Failed to save user skills', e);
-      }
-    };
-    sync();
-  }, [selectedSkills, user?.id]);
+      });
+    }
+  };
 
   // Add loading state check
   if (!user) {
@@ -378,7 +374,7 @@ const Profile = () => {
               <CardContent>
                 <SkillInput
                   selectedSkills={selectedSkills}
-                  onSkillsChange={setSelectedSkills}
+                  onSkillsChange={handleSkillsChange}
                   onAnalyze={() => {
                     if (selectedSkills.length < 3) {
                       toast.error('Please add at least 3 skills to analyze your career path.');

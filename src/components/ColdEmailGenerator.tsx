@@ -72,7 +72,7 @@ export const ColdEmailGenerator: React.FC<ColdEmailGeneratorProps> = ({
       console.error('Cold email generation error:', error);
       toast({
         title: 'Error',
-        description: 'Unable to generate cold emails. Please try again.',
+        description: error instanceof Error ? error.message : 'Unable to generate cold emails. Please try again.',
         variant: 'destructive',
       });
     } finally {
@@ -102,7 +102,7 @@ export const ColdEmailGenerator: React.FC<ColdEmailGeneratorProps> = ({
   };
 
   return (
-    <div className="space-y-4 rounded-lg border bg-card p-4 shadow-sm">
+    <div className="space-y-4 rounded-lg border bg-white dark:bg-gray-900 dark:border-gray-700 p-4 shadow-sm text-gray-900 dark:text-gray-100">
       <div className="space-y-2">
         <h3 className="text-lg font-semibold">Cold Email Generator</h3>
         <p className="text-sm text-muted-foreground">
@@ -114,11 +114,11 @@ export const ColdEmailGenerator: React.FC<ColdEmailGeneratorProps> = ({
       <div className="grid gap-3 md:grid-cols-2">
         <div className="space-y-2">
           <label className="text-sm font-medium">Job Role</label>
-          <Input value={jobRole} onChange={(e) => setJobRole(e.target.value)} placeholder="e.g. Software Engineer" />
+          <Input value={jobRole} onChange={(e) => setJobRole(e.target.value)} placeholder="e.g. Software Engineer" className="dark:bg-gray-800 dark:text-gray-100 dark:border-gray-600 dark:placeholder:text-gray-400" />
         </div>
         <div className="space-y-2">
           <label className="text-sm font-medium">Company</label>
-          <Input value={company} onChange={(e) => setCompany(e.target.value)} placeholder="e.g. Microsoft" />
+          <Input value={company} onChange={(e) => setCompany(e.target.value)} placeholder="e.g. Microsoft" className="dark:bg-gray-800 dark:text-gray-100 dark:border-gray-600 dark:placeholder:text-gray-400" />
         </div>
       </div>
 
@@ -130,6 +130,7 @@ export const ColdEmailGenerator: React.FC<ColdEmailGeneratorProps> = ({
             onChange={(e) => setJobDescription(e.target.value)}
             placeholder="Paste the job description here..."
             rows={5}
+            className="dark:bg-gray-800 dark:text-gray-100 dark:border-gray-600 dark:placeholder:text-gray-400"
           />
         </div>
         <div className="space-y-2">
@@ -138,11 +139,12 @@ export const ColdEmailGenerator: React.FC<ColdEmailGeneratorProps> = ({
             value={jobUrl}
             onChange={(e) => setJobUrl(e.target.value)}
             placeholder="LinkedIn or career page URL"
+            className="dark:bg-gray-800 dark:text-gray-100 dark:border-gray-600 dark:placeholder:text-gray-400"
           />
 
           <label className="mt-4 text-sm font-medium">Tone</label>
           <Select value={tone} onValueChange={(value) => setTone(value as ColdEmailTone)}>
-            <SelectTrigger>
+            <SelectTrigger className="dark:bg-gray-800 dark:text-gray-100 dark:border-gray-600">
               <SelectValue placeholder="Select tone" />
             </SelectTrigger>
             <SelectContent>
@@ -159,6 +161,7 @@ export const ColdEmailGenerator: React.FC<ColdEmailGeneratorProps> = ({
             value={recruiterName}
             onChange={(e) => setRecruiterName(e.target.value)}
             placeholder="e.g. Sarah"
+            className="dark:bg-gray-800 dark:text-gray-100 dark:border-gray-600 dark:placeholder:text-gray-400"
           />
 
           <div className="mt-4 flex items-center gap-2 text-sm">

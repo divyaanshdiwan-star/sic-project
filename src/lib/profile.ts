@@ -210,18 +210,22 @@ export async function saveUserProfile(userId: string, profile: Partial<UserProfi
   }
 }
 
+function getLocalSkills(userId: string): string[] {
+  try {
+    const stored = localStorage.getItem(`skills_${userId}`);
+    if (!stored) return [];
+    const parsed = JSON.parse(stored);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
 // Get current user's saved skills (array of skill ids)
 export async function getUserSkills(userId: string): Promise<string[]> {
+  const localSkills = getLocalSkills(userId);
   if (!isSupabaseConfigured) {
-    const stored = localStorage.getItem(`skills_${userId}`);
-    if (stored) {
-      try {
-        return JSON.parse(stored);
-      } catch {
-        // fallback
-      }
-    }
-    return [];
+    return localSkills;
   }
 
   try {
@@ -233,14 +237,19 @@ export async function getUserSkills(userId: string): Promise<string[]> {
 
     if (error) {
       console.warn('Supabase error getting user skills, using fallback:', error);
-      const stored = localStorage.getItem(`skills_${userId}`);
-      return stored ? JSON.parse(stored) : [];
+      return localSkills;
     }
-    return (data || []).map((row: { skill_id: string }) => row.skill_id);
+
+    const remoteSkills = (data || []).map((row: { skill_id: string }) => row.skill_id);
+    if (remoteSkills.length > 0) {
+      localStorage.setItem(`skills_${userId}`, JSON.stringify(remoteSkills));
+      return remoteSkills;
+    }
+
+    return localSkills;
   } catch (e) {
     console.warn('Failed to get user skills, using local storage fallback:', e);
-    const stored = localStorage.getItem(`skills_${userId}`);
-    return stored ? JSON.parse(stored) : [];
+    return localSkills;
   }
 }
 

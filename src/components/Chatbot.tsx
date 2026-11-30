@@ -4,12 +4,12 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { 
-  MessageCircle, 
-  X, 
-  Send, 
-  Bot, 
-  User, 
+import {
+  MessageCircle,
+  X,
+  Send,
+  Bot,
+  User,
   Loader2,
   Minimize2,
   Maximize2,
@@ -110,7 +110,7 @@ export const Chatbot = ({ className }: ChatbotProps) => {
         return;
       }
       const response = await chatbotService.processMessage(userMessage.text);
-      
+
       const botMessage: Message = {
         id: (Date.now() + 1).toString(),
         text: response,
@@ -122,14 +122,14 @@ export const Chatbot = ({ className }: ChatbotProps) => {
     } catch (error) {
       console.error('Chatbot error:', error);
       toast.error('Failed to get response. Please try again.');
-      
-        const errorMessage: Message = {
-          id: (Date.now() + 1).toString(),
-          text: "I'm sorry, I'm having trouble responding right now. Please try again in a moment!",
-          sender: 'bot',
-          timestamp: new Date()
-        };
-      
+
+      const errorMessage: Message = {
+        id: (Date.now() + 1).toString(),
+        text: "I'm sorry, I'm having trouble responding right now. Please try again in a moment!",
+        sender: 'bot',
+        timestamp: new Date()
+      };
+
       setMessages(prev => [...prev, errorMessage]);
     } finally {
       setIsLoading(false);
@@ -217,17 +217,16 @@ export const Chatbot = ({ className }: ChatbotProps) => {
                               </div>
                             )}
                             <div
-                              className={`max-w-[80%] rounded-lg px-3 py-2 text-sm ${
-                                message.sender === 'user'
-                                  ? 'bg-primary text-primary-foreground'
-                                  : 'bg-muted text-muted-foreground'
-                              }`}
+                              className={`max-w-[80%] rounded-lg px-3 py-2 text-sm ${message.sender === 'user'
+                                ? 'bg-primary text-primary-foreground'
+                                : 'bg-muted text-muted-foreground'
+                                }`}
                             >
                               <p className="whitespace-pre-wrap">{message.text}</p>
                               <p className="text-xs opacity-70 mt-1">
-                                {message.timestamp.toLocaleTimeString([], { 
-                                  hour: '2-digit', 
-                                  minute: '2-digit' 
+                                {message.timestamp.toLocaleTimeString([], {
+                                  hour: '2-digit',
+                                  minute: '2-digit'
                                 })}
                               </p>
                             </div>
@@ -255,7 +254,7 @@ export const Chatbot = ({ className }: ChatbotProps) => {
                             </div>
                           </motion.div>
                         )}
-                        
+
                         {/* Quick Actions */}
                         {showQuickActions && messages.length === 1 && !isLoading && (
                           <motion.div
@@ -281,7 +280,7 @@ export const Chatbot = ({ className }: ChatbotProps) => {
                             </div>
                           </motion.div>
                         )}
-                        
+
                         <div ref={messagesEndRef} />
                       </div>
                     </ScrollArea>
@@ -332,10 +331,10 @@ export const Chatbot = ({ className }: ChatbotProps) => {
         className="flex flex-col items-center mb-3"
       >
         <motion.div
-          animate={{ 
+          animate={{
             y: [0, -3, 0],
           }}
-          transition={{ 
+          transition={{
             duration: 2,
             repeat: Infinity,
             ease: "easeInOut"
@@ -343,18 +342,18 @@ export const Chatbot = ({ className }: ChatbotProps) => {
           className="relative"
         >
           {/* Speech Bubble */}
-          <div className="relative bg-white/95 backdrop-blur-sm border border-primary/20 rounded-2xl px-3 py-2 shadow-lg">
+          <div className="relative bg-white/95 dark:bg-gray-800/95 backdrop-blur-sm border border-primary/20 rounded-2xl px-3 py-2 shadow-lg">
             <motion.p
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.5, delay: 0.5 }}
-              className="text-xs text-gray-700 font-medium whitespace-nowrap"
+              className="text-xs text-gray-700 dark:text-gray-200 font-medium whitespace-nowrap"
             >
               Talk with Horizon AI
             </motion.p>
-            
+
             {/* Speech Bubble Tail */}
-            <div className="absolute -bottom-1 left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-l-transparent border-r-transparent border-t-white/95"></div>
+            <div className="absolute -bottom-1 left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-l-transparent border-r-transparent border-t-white/95 dark:border-t-gray-800/95"></div>
           </div>
         </motion.div>
       </motion.div>
@@ -366,7 +365,7 @@ export const Chatbot = ({ className }: ChatbotProps) => {
       >
         <Button
           onClick={toggleChat}
-          className="w-14 h-14 rounded-full bg-primary hover:bg-primary/90 shadow-large"
+          className="w-14 h-14 rounded-full bg-blue-600 hover:bg-blue-700 text-white shadow-large"
         >
           <AnimatePresence mode="wait">
             {isOpen ? (

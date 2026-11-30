@@ -450,155 +450,257 @@ const ResumeBuilder = () => {
     if (!resumeData) return;
     const pageWidth = pdf.internal.pageSize.getWidth();
     const pageHeight = pdf.internal.pageSize.getHeight();
-    const margin = getMarginSize();
     const fontSizeMult = getFontSizeMultiplier();
     const spacingMult = getLineSpacingMultiplier();
-    let y = 30;
 
-    // Set global font
+    const sidebarWidth = pageWidth / 3; // ~70mm on A4
+    const sidePad = 8;
+    const sideTextWidth = sidebarWidth - sidePad * 2;
+    const mainX = sidebarWidth + 10;
+    const mainWidth = pageWidth - mainX - 10;
+
+    const accentRgb = hexToRgb(accentColor);
+    const drawSidebarBg = () => {
+      pdf.setFillColor(accentRgb.r, accentRgb.g, accentRgb.b);
+      pdf.rect(0, 0, sidebarWidth, pageHeight, 'F');
+    };
+
+    // Draw first page sidebar background
+    drawSidebarBg();
     pdf.setFont(fontFamily);
 
-    // Header based on style
-    if (headerStyle === 'centered') {
-      pdf.setFont(fontFamily, 'bold');
-      pdf.setFontSize(20 * fontSizeMult);
-      setAccentColorPDF(pdf, accentColor);
-      pdf.text(resumeData.personalInfo.fullName, pageWidth / 2, y, { align: 'center' });
-      pdf.setTextColor(0, 0, 0);
-      y += 8 * spacingMult;
+    // ==================== LEFT SIDEBAR ====================
+    let sideY = 18;
+    pdf.setTextColor(255, 255, 255);
 
+    // Name
+    pdf.setFont(fontFamily, 'bold');
+    pdf.setFontSize(16 * fontSizeMult);
+    const nameLines = pdf.splitTextToSize(resumeData.personalInfo.fullName || '', sideTextWidth);
+    pdf.text(nameLines, sidePad, sideY);
+    sideY += nameLines.length * 6.5 * spacingMult + 1;
+
+    // Current Role
+    if (resumeData.experience.length > 0 && resumeData.experience[0].position) {
       pdf.setFont(fontFamily, 'normal');
+      pdf.setFontSize(9.5 * fontSizeMult);
+      const roleLines = pdf.splitTextToSize(resumeData.experience[0].position, sideTextWidth);
+      pdf.text(roleLines, sidePad, sideY);
+      sideY += roleLines.length * 4.5 * spacingMult;
+    }
+    sideY += 7 * spacingMult;
+
+    // CONTACT
+    pdf.setFont(fontFamily, 'bold');
+    pdf.setFontSize(10 * fontSizeMult);
+    pdf.text('CONTACT', sidePad, sideY);
+    sideY += 5.5 * spacingMult;
+
+    pdf.setFont(fontFamily, 'normal');
+    pdf.setFontSize(8.2 * fontSizeMult);
+    const contactItems = [
+      resumeData.personalInfo.email,
+      resumeData.personalInfo.phone,
+      resumeData.personalInfo.location,
+      resumeData.personalInfo.linkedin,
+    ].filter(Boolean) as string[];
+
+    contactItems.forEach((item) => {
+      const lines = pdf.splitTextToSize(item, sideTextWidth);
+      if (sideY + lines.length * 4 < pageHeight - 10) {
+        pdf.text(lines, sidePad, sideY);
+        sideY += lines.length * 4 * spacingMult + 1.5;
+      }
+    });
+    sideY += 5 * spacingMult;
+
+    // SUMMARY
+    const summaryText = enhancedResume?.professionalSummary || resumeData.summary;
+    if (summaryText) {
+      pdf.setFont(fontFamily, 'bold');
       pdf.setFontSize(10 * fontSizeMult);
-      const contact = [
-        resumeData.personalInfo.phone,
-        resumeData.personalInfo.email,
-        resumeData.personalInfo.linkedin ? 'LinkedIn' : '',
-        resumeData.personalInfo.github ? 'GitHub' : ''
-      ].filter(Boolean).join(' | ');
-      pdf.text(contact, pageWidth / 2, y, { align: 'center' });
-      y += 15 * spacingMult;
-    } else if (headerStyle === 'left') {
-      pdf.setFont(fontFamily, 'bold');
-      pdf.setFontSize(20 * fontSizeMult);
-      setAccentColorPDF(pdf, accentColor);
-      pdf.text(resumeData.personalInfo.fullName, margin, y);
-      pdf.setTextColor(0, 0, 0);
-      y += 8 * spacingMult;
+      pdf.text('SUMMARY', sidePad, sideY);
+      sideY += 5.5 * spacingMult;
 
       pdf.setFont(fontFamily, 'normal');
-      pdf.setFontSize(9 * fontSizeMult);
-      const contacts = [
-        resumeData.personalInfo.email,
-        resumeData.personalInfo.phone,
-        resumeData.personalInfo.linkedin,
-        resumeData.personalInfo.github
-      ].filter(Boolean);
-      contacts.forEach(contact => {
-        pdf.text(contact, margin, y);
-        y += 5 * spacingMult;
+      pdf.setFontSize(8 * fontSizeMult);
+      const summaryLines = pdf.splitTextToSize(summaryText, sideTextWidth);
+      summaryLines.forEach((line: string) => {
+        if (sideY < pageHeight - 12) {
+          pdf.text(line, sidePad, sideY);
+          sideY += 3.8 * spacingMult;
+        }
       });
-      y += 5 * spacingMult;
-    } else { // two-column
+      sideY += 6 * spacingMult;
+    }
+
+    // KEY SKILLS
+    const skillsList = (enhancedResume?.coreCompetencies || resumeData.skills).slice(0, 12);
+    if (skillsList.length > 0 && sideY < pageHeight - 16) {
       pdf.setFont(fontFamily, 'bold');
-      pdf.setFontSize(18 * fontSizeMult);
-      setAccentColorPDF(pdf, accentColor);
-      pdf.text(resumeData.personalInfo.fullName, margin, y);
-      pdf.setTextColor(0, 0, 0);
-      
+      pdf.setFontSize(10 * fontSizeMult);
+      pdf.text('KEY SKILLS', sidePad, sideY);
+      sideY += 5.5 * spacingMult;
+
       pdf.setFont(fontFamily, 'normal');
-      pdf.setFontSize(9 * fontSizeMult);
-      const contact = [resumeData.personalInfo.email, resumeData.personalInfo.phone].filter(Boolean).join(' | ');
-      pdf.text(contact, pageWidth - margin, y, { align: 'right' });
-      y += 12 * spacingMult;
+      pdf.setFontSize(8.2 * fontSizeMult);
+      skillsList.forEach((skill) => {
+        const lines = pdf.splitTextToSize(`• ${skill}`, sideTextWidth);
+        if (sideY + lines.length * 3.8 < pageHeight - 8) {
+          pdf.text(lines, sidePad, sideY);
+          sideY += lines.length * 3.8 * spacingMult + 1;
+        }
+      });
+    }
+
+    // ==================== RIGHT MAIN CONTENT ====================
+    let y = 18;
+
+    const ensureMainSpace = (needed: number) => {
+      if (y + needed > pageHeight - 14) {
+        pdf.addPage();
+        drawSidebarBg();
+        y = 18;
+      }
+    };
+
+    const drawAdaSectionHeader = (title: string) => {
+      ensureMainSpace(16);
+      pdf.setFont(fontFamily, 'bold');
+      pdf.setFontSize(11.5 * fontSizeMult);
+      setAccentColorPDF(pdf, accentColor);
+      pdf.text(title, mainX, y);
+      pdf.setDrawColor(accentRgb.r, accentRgb.g, accentRgb.b);
+      pdf.setLineWidth(0.6);
+      pdf.line(mainX, y + 2, pageWidth - 10, y + 2);
+      pdf.setDrawColor(0, 0, 0);
+      pdf.setTextColor(0, 0, 0);
+      y += 8 * spacingMult;
+    };
+
+    // PROFESSIONAL EXPERIENCE
+    if (resumeData.experience.length > 0) {
+      drawAdaSectionHeader('PROFESSIONAL EXPERIENCE');
+
+      resumeData.experience.forEach((exp) => {
+        ensureMainSpace(22);
+
+        pdf.setFont(fontFamily, 'bold');
+        pdf.setFontSize(10 * fontSizeMult);
+        setAccentColorPDF(pdf, accentColor);
+        const companyLines = pdf.splitTextToSize(exp.company, mainWidth);
+        pdf.text(companyLines, mainX, y);
+        y += companyLines.length * 4.5 * spacingMult;
+
+        pdf.setTextColor(17, 24, 39);
+        pdf.setFont(fontFamily, 'bold');
+        pdf.setFontSize(9.5 * fontSizeMult);
+        const posLines = pdf.splitTextToSize(exp.position, mainWidth);
+        pdf.text(posLines, mainX, y);
+        y += posLines.length * 4.2 * spacingMult;
+
+        pdf.setTextColor(75, 85, 99);
+        pdf.setFont(fontFamily, 'italic');
+        pdf.setFontSize(8.2 * fontSizeMult);
+        const dateLoc = `${formatDate(exp.startDate)} - ${exp.isCurrent ? 'Present' : formatDate(exp.endDate)}${exp.location ? ` | ${exp.location}` : ''}`;
+        pdf.text(dateLoc, mainX, y);
+        y += 5 * spacingMult;
+
+        const enhancedExp = enhancedResume?.experience?.find(
+          (e) => e.company === exp.company && e.position === exp.position
+        );
+
+        pdf.setTextColor(31, 41, 55);
+        pdf.setFont(fontFamily, 'normal');
+        pdf.setFontSize(8.5 * fontSizeMult);
+
+        if (enhancedExp?.bulletPoints && enhancedExp.bulletPoints.length > 0) {
+          enhancedExp.bulletPoints.forEach((bullet) => {
+            const lines = pdf.splitTextToSize(`• ${bullet}`, mainWidth - 3);
+            ensureMainSpace(lines.length * 4 + 2);
+            pdf.setTextColor(31, 41, 55);
+            pdf.setFont(fontFamily, 'normal');
+            pdf.setFontSize(8.5 * fontSizeMult);
+            pdf.text(lines, mainX + 2, y);
+            y += lines.length * 4 * spacingMult + 1;
+          });
+        } else if (exp.description) {
+          const lines = pdf.splitTextToSize(exp.description, mainWidth);
+          ensureMainSpace(lines.length * 4 + 2);
+          pdf.text(lines, mainX, y);
+          y += lines.length * 4 * spacingMult + 1;
+        }
+        y += 4 * spacingMult;
+      });
     }
 
     // EDUCATION
     if (resumeData.education.length > 0) {
-      drawSectionHeader(pdf, 'EDUCATION', margin, y, pageWidth, margin);
-      y += (sectionStyle === 'underline' ? 8 : 10) * spacingMult;
+      drawAdaSectionHeader('EDUCATION');
 
-      resumeData.education.forEach(edu => {
-        if (y > pageHeight - 20) { pdf.addPage(); y = 20; }
-        pdf.setFont(fontFamily, 'bold');
-        pdf.setFontSize(10 * fontSizeMult);
-        pdf.text(edu.institution + ' | Chapel Hill, NC', margin, y);
-        pdf.text(formatDate(edu.startDate) + ' ' + (edu.isCurrent ? 'Present' : formatDate(edu.endDate)), pageWidth - margin, y, { align: 'right' });
-        y += 5 * spacingMult;
-
-        pdf.setFont(fontFamily, 'italic');
-        pdf.setFontSize(10 * fontSizeMult);
-        const degreeText = `${edu.degree}${edu.fieldOfStudy ? ', Minors in ' + edu.fieldOfStudy : ''}${edu.gpa ? ' | GPA: ' + edu.gpa : ''}`;
-        pdf.text(degreeText, margin, y);
-        y += 8 * spacingMult;
-      });
-      y += 5 * spacingMult;
-    }
-
-    // TECHNICAL SKILLS
-    if (resumeData.skills.length > 0) {
-      if (y > pageHeight - 40) { pdf.addPage(); y = 20; }
-
-      drawSectionHeader(pdf, 'TECHNICAL SKILLS', margin, y, pageWidth, margin);
-      y += (sectionStyle === 'underline' ? 8 : 10) * spacingMult;
-
-      pdf.setFont(fontFamily, 'bold');
-      pdf.setFontSize(10 * fontSizeMult);
-      pdf.text('Languages (ordered by proficiency): ', margin, y);
-      
-      pdf.setFont(fontFamily, 'normal');
-      const skillsText = (enhancedResume?.coreCompetencies || resumeData.skills).join(', ');
-      const skillsLines = pdf.splitTextToSize(skillsText, pageWidth - margin * 2 - 70);
-      pdf.text(skillsLines, margin + 70, y);
-      y += (skillsLines.length * 5 + 10) * spacingMult;
-    }
-
-    // RELEVANT EXPERIENCE
-    if (resumeData.experience.length > 0) {
-      if (y > pageHeight - 40) { pdf.addPage(); y = 20; }
-
-      drawSectionHeader(pdf, 'RELEVANT EXPERIENCE', margin, y, pageWidth, margin);
-      y += (sectionStyle === 'underline' ? 8 : 10) * spacingMult;
-
-      resumeData.experience.forEach(exp => {
-        if (y > pageHeight - 40) {
-          pdf.addPage();
-          y = 20;
-        }
+      resumeData.education.forEach((edu) => {
+        ensureMainSpace(18);
 
         pdf.setFont(fontFamily, 'bold');
         pdf.setFontSize(10 * fontSizeMult);
-        pdf.text(exp.company + ' | ' + (exp.location || ''), margin, y);
-        pdf.text(formatDate(exp.startDate) + ' - ' + (exp.isCurrent ? 'Present' : formatDate(exp.endDate)), pageWidth - margin, y, { align: 'right' });
-        y += 5 * spacingMult;
+        setAccentColorPDF(pdf, accentColor);
+        const instLines = pdf.splitTextToSize(edu.institution, mainWidth);
+        pdf.text(instLines, mainX, y);
+        y += instLines.length * 4.5 * spacingMult;
 
-        pdf.setFont(fontFamily, 'italic');
-        pdf.text(exp.position, margin, y);
-        y += 5 * spacingMult;
-
-        const enhancedExp = enhancedResume?.experience?.find(
-          e => e.company === exp.company && e.position === exp.position
-        );
-
+        pdf.setTextColor(17, 24, 39);
         pdf.setFont(fontFamily, 'normal');
-        pdf.setFontSize(9 * fontSizeMult);
-        if (enhancedExp?.bulletPoints && enhancedExp.bulletPoints.length > 0) {
-          enhancedExp.bulletPoints.forEach(bullet => {
-            const lines = pdf.splitTextToSize('• ' + bullet, pageWidth - margin * 2 - 5);
-            pdf.text(lines, margin + 5, y);
-            y += lines.length * 4.5 * spacingMult;
-          });
-        } else if (exp.description) {
-          const lines = pdf.splitTextToSize('• ' + exp.description, pageWidth - margin * 2 - 5);
-          pdf.text(lines, margin + 5, y);
-          y += lines.length * 4.5 * spacingMult;
+        pdf.setFontSize(9.5 * fontSizeMult);
+        const degreeLine = `${edu.degree}${edu.fieldOfStudy ? ` in ${edu.fieldOfStudy}` : ''}`;
+        const degLines = pdf.splitTextToSize(degreeLine, mainWidth);
+        pdf.text(degLines, mainX, y);
+        y += degLines.length * 4.2 * spacingMult;
+
+        pdf.setTextColor(75, 85, 99);
+        pdf.setFont(fontFamily, 'italic');
+        pdf.setFontSize(8.2 * fontSizeMult);
+        const eduMeta = `${formatDate(edu.startDate)} - ${edu.isCurrent ? 'Present' : formatDate(edu.endDate)}${edu.gpa ? ` | GPA: ${edu.gpa}` : ''}`;
+        pdf.text(eduMeta, mainX, y);
+        y += 4.5 * spacingMult;
+
+        const enhancedEdu = enhancedResume?.education?.find(
+          (e) => e.institution === edu.institution && e.degree === edu.degree
+        );
+        if (enhancedEdu?.relevantCoursework && enhancedEdu.relevantCoursework.length > 0) {
+          pdf.setTextColor(31, 41, 55);
+          pdf.setFont(fontFamily, 'normal');
+          pdf.setFontSize(8.2 * fontSizeMult);
+          const cwLines = pdf.splitTextToSize(
+            `Coursework: ${enhancedEdu.relevantCoursework.join(', ')}`,
+            mainWidth
+          );
+          ensureMainSpace(cwLines.length * 4 + 2);
+          pdf.text(cwLines, mainX, y);
+          y += cwLines.length * 4 * spacingMult;
         }
-        y += 5 * spacingMult;
+        y += 4 * spacingMult;
       });
     }
 
-    // PROJECTS
-    if (y > pageHeight - 30) { pdf.addPage(); y = 20; }
-    drawSectionHeader(pdf, 'PROJECTS', margin, y, pageWidth, margin);
+    // CERTIFICATIONS
+    if (resumeData.certifications.length > 0) {
+      drawAdaSectionHeader('CERTIFICATIONS');
+
+      resumeData.certifications.forEach((cert) => {
+        ensureMainSpace(12);
+        pdf.setTextColor(17, 24, 39);
+        pdf.setFont(fontFamily, 'bold');
+        pdf.setFontSize(9.5 * fontSizeMult);
+        pdf.text(cert.name, mainX, y);
+        y += 4.2 * spacingMult;
+
+        pdf.setTextColor(75, 85, 99);
+        pdf.setFont(fontFamily, 'normal');
+        pdf.setFontSize(8.2 * fontSizeMult);
+        pdf.text(`${cert.issuer} | ${formatDate(cert.issueDate)}`, mainX, y);
+        y += 5 * spacingMult;
+      });
+    }
   };
 
   const generateHedyPDF = (pdf: jsPDF) => {

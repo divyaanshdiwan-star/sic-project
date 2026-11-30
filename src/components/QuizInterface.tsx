@@ -44,6 +44,41 @@ const QuizInterface: React.FC<QuizInterfaceProps> = ({ quiz, onComplete, onClose
 
   const currentQuestion = quiz.questions[currentQuestionIndex];
 
+  const handleSubmit = useCallback(() => {
+    setIsCompleted(true);
+    
+    let correctAnswers = 0;
+    let currentStreak = 0;
+    let maxStreak = 0;
+
+    quiz.questions.forEach((question) => {
+      const userAnswer = answers[question.id];
+      if (userAnswer === question.correctAnswer) {
+        correctAnswers++;
+        currentStreak++;
+        maxStreak = Math.max(maxStreak, currentStreak);
+      } else {
+        currentStreak = 0;
+      }
+    });
+
+    const finalScore = quiz.questions.length > 0
+      ? Math.round((correctAnswers / quiz.questions.length) * 100)
+      : 0;
+    const timeSpent = Math.round((Date.now() - startTime) / 1000);
+
+    setScore(finalScore);
+    setStreak(maxStreak);
+    setShowResults(true);
+
+    toast({
+      title: "Quiz Completed!",
+      description: `You scored ${finalScore}% with a streak of ${maxStreak}`,
+    });
+
+    onComplete(finalScore, quiz.questions.length, timeSpent);
+  }, [quiz.questions, answers, startTime, toast, onComplete]);
+
   useEffect(() => {
     if (timeRemaining > 0 && !isCompleted) {
       const timer = setTimeout(() => setTimeRemaining(timeRemaining - 1), 1000);
@@ -70,39 +105,6 @@ const QuizInterface: React.FC<QuizInterfaceProps> = ({ quiz, onComplete, onClose
       setCurrentQuestionIndex(currentQuestionIndex - 1);
     }
   };
-
-  const handleSubmit = useCallback(() => {
-    setIsCompleted(true);
-    
-    let correctAnswers = 0;
-    let currentStreak = 0;
-    let maxStreak = 0;
-
-    quiz.questions.forEach((question, index) => {
-      const userAnswer = answers[question.id];
-      if (userAnswer === question.correctAnswer) {
-        correctAnswers++;
-        currentStreak++;
-        maxStreak = Math.max(maxStreak, currentStreak);
-      } else {
-        currentStreak = 0;
-      }
-    });
-
-    const finalScore = Math.round((correctAnswers / quiz.questions.length) * 100);
-    const timeSpent = Math.round((Date.now() - startTime) / 1000);
-
-    setScore(finalScore);
-    setStreak(maxStreak);
-    setShowResults(true);
-
-    toast({
-      title: "Quiz Completed!",
-      description: `You scored ${finalScore}% with a streak of ${maxStreak}`,
-    });
-
-    onComplete(finalScore, quiz.questions.length, timeSpent);
-  }, [quiz.questions, answers, startTime, toast, onComplete]);
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);

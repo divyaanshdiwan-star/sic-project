@@ -37,7 +37,14 @@ export async function generateColdEmails(
   });
 
   if (!res.ok) {
-    throw new Error('Failed to generate cold emails');
+    let message = 'Failed to generate cold emails';
+    try {
+      const errData = await res.json();
+      if (errData?.error) message = errData.error;
+    } catch {
+      // ignore non-JSON error body
+    }
+    throw new Error(message);
   }
 
   const data = (await res.json()) as ColdEmailResponse;
