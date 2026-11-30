@@ -284,7 +284,9 @@ export async function saveUserSkills(userId: string, skills: string[]): Promise<
     console.log(`Skills to insert: ${toInsert.length}, to delete: ${toDelete.length}`);
 
     if (toInsert.length > 0) {
-      const { error: insertErr } = await supabase.from('user_skills').insert(toInsert);
+      const { error: insertErr } = await supabase
+        .from('user_skills')
+        .upsert(toInsert, { onConflict: 'user_id,skill_id', ignoreDuplicates: true });
       if (insertErr) {
         console.warn('⚠️ Supabase error inserting skills (non-fatal, localStorage saved):', insertErr);
         // Don't throw - localStorage already saved, so operation succeeded locally

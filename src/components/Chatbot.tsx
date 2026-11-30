@@ -324,39 +324,41 @@ export const Chatbot = ({ className }: ChatbotProps) => {
       </AnimatePresence>
 
       {/* Speech Bubble */}
-      <motion.div
-        initial={{ opacity: 0, y: 10, scale: 0.8 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.5, delay: 0.2 }}
-        className="flex flex-col items-center mb-3"
-      >
+      {!isOpen && (
         <motion.div
-          animate={{
-            y: [0, -3, 0],
-          }}
-          transition={{
-            duration: 2,
-            repeat: Infinity,
-            ease: "easeInOut"
-          }}
-          className="relative"
+          initial={{ opacity: 0, y: 10, scale: 0.8 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.5, delay: 0.2 }}
+          className="flex flex-col items-center mb-3"
         >
-          {/* Speech Bubble */}
-          <div className="relative bg-white/95 dark:bg-gray-800/95 backdrop-blur-sm border border-primary/20 rounded-2xl px-3 py-2 shadow-lg">
-            <motion.p
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.5, delay: 0.5 }}
-              className="text-xs text-gray-700 dark:text-gray-200 font-medium whitespace-nowrap"
-            >
-              Talk with Horizon AI
-            </motion.p>
+          <motion.div
+            animate={{
+              y: [0, -3, 0],
+            }}
+            transition={{
+              duration: 2,
+              repeat: Infinity,
+              ease: "easeInOut"
+            }}
+            className="relative"
+          >
+            {/* Speech Bubble */}
+            <div className="relative bg-white/95 dark:bg-gray-800/95 backdrop-blur-sm border border-primary/20 rounded-2xl px-3 py-2 shadow-lg">
+              <motion.p
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.5, delay: 0.5 }}
+                className="text-xs text-gray-700 dark:text-gray-200 font-medium whitespace-nowrap"
+              >
+                Talk with Horizon AI
+              </motion.p>
 
-            {/* Speech Bubble Tail */}
-            <div className="absolute -bottom-1 left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-l-transparent border-r-transparent border-t-white/95 dark:border-t-gray-800/95"></div>
-          </div>
+              {/* Speech Bubble Tail */}
+              <div className="absolute -bottom-1 left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-l-transparent border-r-transparent border-t-white/95 dark:border-t-gray-800/95"></div>
+            </div>
+          </motion.div>
         </motion.div>
-      </motion.div>
+      )}
 
       {/* Chat Button */}
       <motion.div

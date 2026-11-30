@@ -167,22 +167,13 @@ const Community = () => {
         className="sticky top-0 z-50 bg-gray-900 border-b border-purple-900/30"
       >
         <div className="flex items-center justify-between w-full px-6 py-4">
-          {/* Logo with Duck Video */}
+          {/* Logo */}
           <motion.div 
             className="flex items-center gap-4 cursor-pointer"
             whileHover={{ scale: 1.05 }}
             onClick={() => navigate('/')}
           >
             <HorizonLogo size="md" variant="light" />
-            <video
-              autoPlay
-              loop
-              muted
-              playsInline
-              className="h-10 w-auto rounded-lg shadow-lg max-w-[150px]"
-            >
-              <source src="/Duck_s_Resume_for_Career_Guidance.mp4" type="video/mp4" />
-            </video>
           </motion.div>
           
           {/* Navigation Links */}

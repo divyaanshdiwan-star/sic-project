@@ -135,32 +135,63 @@ function SkillGraphVisualizerInner({ userSkills, onClose }: SkillGraphVisualizer
       setGraphData(data);
       
       // Get container dimensions with fallbacks
-      const containerWidth = containerRef.current?.clientWidth || Math.max(window.innerWidth - 100, 400);
-      const containerHeight = window.innerHeight < 800 ? 500 : 700;
-      
-      // Calculate center point
-      const centerX = containerWidth / 2;
-      const centerY = containerHeight / 2;
-      
-      // Calculate responsive radius
+      const containerWidth = containerRef.current?.clientWidth || Math.max(window.innerWidth - 100, 800);
       const isMobile = window.innerWidth < 768;
       const isTablet = window.innerWidth < 1024;
-      const baseRadius = Math.min(containerWidth, containerHeight) / (isMobile ? 4 : isTablet ? 3.5 : 3);
-      
-      // Convert to ReactFlow format with improved positioning
-      const flowNodes: Node[] = data.nodes.map((node, index) => {
+
+      // Arrange skills in centered rows at the top, and roles in centered rows below
+      const skillNodesList = data.nodes.filter(n => n.type !== 'role');
+      const roleNodesList = data.nodes.filter(n => n.type === 'role');
+
+      const skillsPerRow = isMobile ? 2 : isTablet ? 4 : 5;
+      const rolesPerRow = isMobile ? 2 : isTablet ? 3 : 5;
+
+      const skillColWidth = isMobile ? 150 : isTablet ? 175 : 195;
+      const skillRowHeight = isMobile ? 75 : 90;
+      const roleColWidth = isMobile ? 165 : isTablet ? 210 : 250;
+      const roleRowHeight = isMobile ? 95 : 115;
+
+      const skillRowCount = Math.max(1, Math.ceil(skillNodesList.length / skillsPerRow));
+      const topPadding = 40;
+      const sectionGap = isMobile ? 100 : 150;
+      const rolesStartY = topPadding + skillRowCount * skillRowHeight + sectionGap;
+
+      const positionMap = new Map<string, { x: number; y: number }>();
+
+      skillNodesList.forEach((node, idx) => {
+        const row = Math.floor(idx / skillsPerRow);
+        const col = idx % skillsPerRow;
+        const itemsInThisRow = Math.min(skillsPerRow, skillNodesList.length - row * skillsPerRow);
+        const rowWidth = (itemsInThisRow - 1) * skillColWidth;
+        const startX = (containerWidth - rowWidth) / 2;
+        positionMap.set(node.id, {
+          x: startX + col * skillColWidth,
+          y: topPadding + row * skillRowHeight,
+        });
+      });
+
+      roleNodesList.forEach((node, idx) => {
+        const row = Math.floor(idx / rolesPerRow);
+        const col = idx % rolesPerRow;
+        const itemsInThisRow = Math.min(rolesPerRow, roleNodesList.length - row * rolesPerRow);
+        const rowWidth = (itemsInThisRow - 1) * roleColWidth;
+        const startX = (containerWidth - rowWidth) / 2;
+        positionMap.set(node.id, {
+          x: startX + col * roleColWidth,
+          y: rolesStartY + row * roleRowHeight,
+        });
+      });
+
+      // Convert to ReactFlow format with hierarchical positioning (skills above, roles below)
+      const flowNodes: Node[] = data.nodes.map((node) => {
         const isRole = node.type === 'role';
-        const roleProximity = isRole 
+        const roleProximity = isRole
           ? data.roleProximities.find(rp => `role-${rp.roleId}` === node.id)
           : null;
 
-        // Calculate positions in a circular layout
-        const totalNodes = data.nodes.length;
-        const angle = (index / totalNodes) * 2 * Math.PI - Math.PI / 2; // Start from top
-        const radius = isRole ? baseRadius * 1.4 : baseRadius * 0.7;
-        
-        const x = centerX + Math.cos(angle) * radius;
-        const y = centerY + Math.sin(angle) * radius;
+        const pos = positionMap.get(node.id) || { x: 0, y: 0 };
+        const x = pos.x;
+        const y = pos.y;
         
         // Responsive styling
         const fontSize = isMobile ? (isRole ? 10 : 9) : isTablet ? (isRole ? 12 : 11) : (isRole ? 14 : 13);

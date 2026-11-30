@@ -163,11 +163,14 @@ export default function RoadmapView() {
       <div className="sticky top-0 z-50 bg-gray-900/80 backdrop-blur-sm border-b border-gray-700">
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <BackButton to="/" label="Home" variant="ghost" className="text-gray-300 hover:text-white" />
-              <div>
-                <h1 className="text-2xl font-bold text-white">{roadmap.title}</h1>
-                <p className="text-gray-400 text-sm">{roadmap.overview}</p>
+            <div className="flex items-center gap-4 min-w-0">
+              <div className="flex items-center gap-2 shrink-0">
+                <BackButton to="/" label="Home" variant="ghost" className="text-gray-300 hover:text-white hover:bg-gray-700/60" />
+                <BackButton to="/roadmap" label="Edit" variant="ghost" className="text-gray-400 hover:text-white hover:bg-gray-700/60" />
+              </div>
+              <div className="min-w-0">
+                <h1 className="text-xl font-bold text-white truncate">{roadmap.title}</h1>
+                <p className="text-gray-400 text-xs truncate hidden sm:block">{roadmap.overview}</p>
               </div>
             </div>
             <div className="flex items-center gap-2">

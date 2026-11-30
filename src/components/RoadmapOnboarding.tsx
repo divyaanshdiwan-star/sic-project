@@ -8,7 +8,7 @@ import Step3Preferences from './roadmap/Step3Preferences';
 import Step4Goals from './roadmap/Step4Goals';
 import { roadmapService } from '@/lib/roadmapService';
 import { toast } from 'sonner';
-import { Loader2 } from 'lucide-react';
+import { Loader2, ArrowLeft, Home } from 'lucide-react';
 
 export default function RoadmapOnboarding() {
   const navigate = useNavigate();
@@ -92,6 +92,18 @@ export default function RoadmapOnboarding() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-blue-900 to-purple-900 flex items-center justify-center p-4">
       <div className="w-full max-w-2xl">
+        {/* Top navigation bar */}
+        <div className="flex items-center justify-between mb-4">
+          <button
+            onClick={() => navigate('/')}
+            className="flex items-center gap-2 text-gray-300 hover:text-white text-sm font-medium transition-colors bg-gray-800/60 hover:bg-gray-700/80 px-3 py-2 rounded-lg backdrop-blur-sm border border-gray-600/40"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Home
+          </button>
+          <span className="text-gray-400 text-xs">Career Roadmap Builder</span>
+        </div>
+
         {/* Progress Bar */}
         <div className="mb-6">
           <div className="flex justify-between mb-2">

@@ -99,25 +99,8 @@ const Index = () => {
           }
         }
 
-        // Auto-determine the correct step based on existing skills
-        if (skills.length >= 3) {
-          // User has enough skills, show recommendations automatically
-          const recommendations = getCareerRecommendations(skills);
-          if (recommendations.length > 0) {
-            setCareerPaths(recommendations);
-            setCurrentStep('recommendations');
-            toast.success(`Welcome back! Found ${recommendations.length} career matches based on your ${skills.length} skills.`, {
-              duration: 4000
-            });
-          } else {
-            setCurrentStep('skills');
-          }
-        } else if (skills.length > 0) {
-          // User has some skills but not enough for recommendations
-          setCurrentStep('skills');
-          toast.info(`Welcome back! Add ${3 - skills.length} more skills to see career recommendations.`);
-        }
-        // If no skills, stay on welcome screen
+        // Stay on the welcome (Home) screen when visiting "/" directly;
+        // skills are still loaded into state for quick access.
       } catch (e) {
         console.warn('Failed to load user skills (non-fatal):', e);
         // Don't block app from rendering if skills loading fails
@@ -134,27 +117,6 @@ const Index = () => {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, location.state]);
-
-  // Enhanced skill persistence - backup sync in case SkillInput component fails
-  useEffect(() => {
-    const backupSync = async () => {
-      if (!user?.id) return;
-      if (!skillsLoadedRef.current) return; // wait until initial load is done
-
-      try {
-        console.log(`Backup syncing ${selectedSkills.length} skills for user ${user.id}`);
-        await saveUserSkills(user.id, selectedSkills);
-        console.log('Backup sync successful');
-      } catch (e) {
-        console.warn('Failed to backup sync user skills:', e);
-        // Don't show toast for backup sync failures to avoid spam
-      }
-    };
-
-    // Only do backup sync with slight delay to avoid conflicts with immediate saves
-    const timeoutId = setTimeout(backupSync, 1000);
-    return () => clearTimeout(timeoutId);
-  }, [selectedSkills, user?.id]);
 
   const handleAnalyze = async () => {
     if (selectedSkills.length === 0) {
@@ -217,9 +179,8 @@ const Index = () => {
     }
   };
 
-  const handleStartOver = () => {
+  const handleBackToHome = () => {
     setCurrentStep('welcome');
-    setSelectedSkills([]);
     setCareerPaths([]);
     setSelectedCareer(undefined);
     setCompletedSteps([]);
@@ -1529,7 +1490,7 @@ const Index = () => {
             <div className="flex items-center justify-between mb-4">
               <Button
                 variant="ghost"
-                onClick={handleStartOver}
+                onClick={handleBackToHome}
                 className="text-muted-foreground hover:text-foreground text-xs sm:text-sm p-2 sm:p-3"
               >
                 ← Back to Home
@@ -1612,10 +1573,10 @@ const Index = () => {
               </Button>
               <Button
                 variant="outline"
-                onClick={handleStartOver}
+                onClick={handleBackToHome}
                 className="text-xs sm:text-sm px-2 py-1 sm:px-4 sm:py-2"
               >
-                Start Over
+                ← Home
               </Button>
             </div>
             <div className="flex items-center gap-1 sm:gap-4 text-xs overflow-x-auto">
