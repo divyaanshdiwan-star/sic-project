@@ -17,24 +17,6 @@ const TeamSection = () => {
       position: "below"
     },
     {
-      name: "Vaasu",
-      role: "Fullstack Developer", 
-      description: "Bridges frontend and backend to create cohesive experiences, ensuring smooth data flow and optimal performance.",
-      initials: "V",
-      color: "text-green-500",
-      triangleColor: "border-green-500",
-      position: "above"
-    },
-    {
-      name: "Mannat",
-      role: "Backend Developer",
-      description: "Architect of robust systems and AI algorithms that power intelligent career recommendations and data analysis.",
-      initials: "M",
-      color: "text-orange-500",
-      triangleColor: "border-orange-500",
-      position: "below"
-    },
-    {
       name: "Harshita Behl",
       role: "ML Developer",
       description: "Specializes in machine learning algorithms and AI model development, creating intelligent systems that enhance career matching.",

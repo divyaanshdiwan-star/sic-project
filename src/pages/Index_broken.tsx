@@ -1094,18 +1094,6 @@ const Index = () => {
                     borderColor: "border-green-500"
                 },
                 {
-                  name: "Vaasu",
-                  role: "Fullstack Developer",
-                    initials: "V",
-                    borderColor: "border-orange-500"
-                },
-                {
-                  name: "Mannat",
-                  role: "Backend Developer",
-                    initials: "M",
-                    borderColor: "border-green-500"
-                },
-                {
                   name: "Harshita Behl",
                   role: "ML Developer",
                     initials: "H",

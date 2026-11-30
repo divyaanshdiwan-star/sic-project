@@ -8,7 +8,8 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { ModeToggle } from '@/components/mode-toggle';
 import { parseCV } from '@/lib/cvParser';
-import { ATSScorerAI, ATSScorerFallback } from '@/lib/atsScorerAI';
+import { ATSScorerFallback } from '@/lib/atsScorerAI';
+import { ATSScorerHybrid } from '@/lib/atsScorerHybrid';
 import { Loader2, Sparkles, Brain, AlertCircle, CheckCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { BackButton } from '@/components/BackButton';
@@ -27,7 +28,7 @@ export default function ATSAssessment() {
   useEffect(() => {
     const checkApiKey = async () => {
       try {
-        const aiScorer = new ATSScorerAI();
+        const aiScorer = new ATSScorerHybrid();
         const isValid = await aiScorer.testConnection();
         setApiKeyValid(isValid);
         setAiAvailable(isValid);
@@ -60,15 +61,22 @@ export default function ATSAssessment() {
       
       let scores;
       
-      if (useAI && aiAvailable) {
+      if (useAI) {
         try {
           // Use AI-powered scoring
-          const aiScorer = new ATSScorerAI();
+          const aiScorer = new ATSScorerHybrid();
           scores = await aiScorer.calculateScore(parsedData, jobDescription || undefined);
+
+          if (scores.source === 'hybrid') {
+            setAiAvailable(true);
+            setApiKeyValid(true);
+          }
           
           toast({
-            title: 'AI Analysis Complete',
-            description: 'Resume analyzed using advanced AI technology!',
+            title: scores.source === 'hybrid' ? 'AI analysis complete' : 'Standard analysis complete',
+            description: scores.source === 'hybrid'
+              ? 'Groq AI feedback was combined with ATS rule checks.'
+              : 'The AI service was unavailable, so ATS rule checks were used.',
           });
         } catch (aiError) {
           console.warn('AI scoring failed, falling back to rule-based:', aiError);
@@ -100,7 +108,7 @@ export default function ATSAssessment() {
       }
       
       // Navigate to results with data
-      navigate('/ats-results', { state: { scores, parsedData, usedAI: useAI && aiAvailable } });
+      navigate('/ats-results', { state: { scores, parsedData, usedAI: scores.source === 'hybrid' } });
       
     } catch (error) {
       console.error('Analysis error:', error);
@@ -138,12 +146,12 @@ export default function ATSAssessment() {
           ) : apiKeyValid ? (
             <div className="flex items-center justify-center gap-2 text-green-600 dark:text-green-400">
               <CheckCircle className="h-4 w-4" />
-              <span>AI service is available</span>
+              <span>Groq AI evaluator is available</span>
             </div>
           ) : (
             <div className="flex items-center justify-center gap-2 text-orange-600 dark:text-orange-400">
               <AlertCircle className="h-4 w-4" />
-              <span>AI service unavailable - using standard analysis</span>
+              <span>Groq AI unavailable - rule based scoring remains available</span>
             </div>
           )}
         </div>
@@ -168,7 +176,7 @@ export default function ATSAssessment() {
         <div className="text-sm text-muted-foreground mt-2">
           {useAI && aiAvailable ? (
             <span className="text-purple-600 font-medium">
-              🤖 Using advanced AI for semantic analysis and personalized feedback
+              🤖 Groq AI semantic analysis + deterministic ATS checks
             </span>
           ) : (
             <span className="text-muted-foreground">
@@ -176,6 +184,11 @@ export default function ATSAssessment() {
             </span>
           )}
         </div>
+        {useAI && aiAvailable && (
+          <p className="mx-auto mt-2 max-w-2xl text-xs text-muted-foreground">
+            When you run the AI assessment, parsed resume text is sent to Groq for analysis. Turn off AI to keep scoring on this device.
+          </p>
+        )}
       </div>
 
       <div className="space-y-6">

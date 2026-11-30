@@ -9,7 +9,7 @@ import { supabase, isSupabaseConfigured } from '@/lib/supabaseClient';
 import { useAuth } from '@/components/AuthProvider';
 import { toast } from 'sonner';
 import { ModeToggle } from '@/components/mode-toggle';
-import { Eye, EyeOff, Mail, Lock, User, ArrowRight, AlertCircle, CheckCircle2, Sparkles } from 'lucide-react';
+import { Eye, EyeOff, Mail, Lock, User, ArrowRight, AlertCircle, Sparkles } from 'lucide-react';
 import { BackButton } from '@/components/BackButton';
 
 const Signup = () => {
@@ -125,6 +125,11 @@ const Signup = () => {
   };
 
   const sendMagicLink = async () => {
+    if (!isSupabaseConfigured) {
+      toast.error('Supabase is not configured. Add its URL and anon key to the project .env file.');
+      return;
+    }
+
     if (!email) {
       toast.error('Please enter your email address');
       setErrors({ email: 'Email is required for magic link' });
@@ -183,6 +188,15 @@ const Signup = () => {
             Join thousands discovering their perfect career path
           </p>
         </div>
+
+        {!isSupabaseConfigured && (
+          <Alert className="border-amber-500/30 bg-amber-500/10 text-amber-900 dark:text-amber-200">
+            <AlertCircle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+            <AlertDescription>
+              Supabase authentication is not configured. Set <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> in the project <code>.env</code>, then restart the app.
+            </AlertDescription>
+          </Alert>
+        )}
 
         <Card className="bg-gradient-card border-border/50 shadow-large">
           <CardHeader className="space-y-1">
@@ -349,7 +363,7 @@ const Signup = () => {
               <Button 
                 className="w-full font-semibold group" 
                 onClick={signUp} 
-                disabled={loading}
+                disabled={loading || !isSupabaseConfigured}
               >
                 {loading ? (
                   <div className="flex items-center gap-2">
@@ -377,7 +391,7 @@ const Signup = () => {
                 variant="outline" 
                 className="w-full" 
                 onClick={sendMagicLink} 
-                disabled={loading}
+                disabled={loading || !isSupabaseConfigured}
               >
                 <Mail className="mr-2 h-4 w-4" />
                 Sign up with Magic Link

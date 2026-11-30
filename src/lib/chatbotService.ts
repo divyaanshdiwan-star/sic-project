@@ -106,9 +106,7 @@ For any inquiries or support, users can reach out through the platform's contact
 
 ## Team
 Built by students from Maharaja Agrasen Institute of Technology:
-- Divyaansh: Frontend Developer
-- Vaasu: Fullstack Developer  
-- Mannat: Backend Developer
+- The team includes frontend, backend, machine learning, and UI/UX contributors.
 
 ## Mission
 Our mission is to help confused students find clarity, confidence, and direction in their career journey. We provide a one-stop AI-powered advisor that delivers career roadmaps, job trends, skill mapping, resume and LinkedIn support, higher studies guidance, and soft skills training.

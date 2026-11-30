@@ -1,4 +1,4 @@
-import { supabase } from '@/lib/supabaseClient';
+import { supabase, isSupabaseConfigured } from '@/lib/supabaseClient';
 
 export type Profile = {
   id: string; // user id (auth.users.id)
@@ -74,6 +74,8 @@ export type Language = {
 
 // Ensure a profile row exists for the given user id
 export async function ensureProfile(userId: string): Promise<void> {
+  if (!isSupabaseConfigured) return;
+
   try {
     // Check if user_profiles entry exists
     const { data: profile, error } = await supabase
@@ -83,7 +85,6 @@ export async function ensureProfile(userId: string): Promise<void> {
       .maybeSingle();
 
     if (error && error.code !== 'PGRST116') {
-      // PGRST116 is "not found" which is fine, other errors should be logged
       console.warn('Error checking user profile:', error);
     }
     
@@ -95,20 +96,38 @@ export async function ensureProfile(userId: string): Promise<void> {
       .insert({ id: userId });
     
     if (insertError) {
-      // Ignore duplicate key errors (profile already created by another process)
       if (insertError.code === '23505') {
         return;
       }
       console.warn('Error creating user profile:', insertError);
     }
   } catch (e) {
-    // Non-fatal - profile might be created later or by trigger
     console.warn('ensureProfile failed:', e);
   }
 }
 
 // Get user's complete profile
 export async function getUserProfile(userId: string): Promise<UserProfile | null> {
+  if (!isSupabaseConfigured) {
+    const stored = localStorage.getItem(`profile_${userId}`);
+    if (stored) {
+      try {
+        const parsed = JSON.parse(stored);
+        return {
+          ...parsed,
+          education: Array.isArray(parsed.education) ? parsed.education : [],
+          experience: Array.isArray(parsed.experience) ? parsed.experience : [],
+          certifications: Array.isArray(parsed.certifications) ? parsed.certifications : [],
+          languages: Array.isArray(parsed.languages) ? parsed.languages : [],
+          interests: Array.isArray(parsed.interests) ? parsed.interests : [],
+        };
+      } catch (err) {
+        console.warn('Failed to parse local profile:', err);
+      }
+    }
+    return null;
+  }
+
   try {
     const { data, error } = await supabase
       .from('user_profiles')
@@ -118,12 +137,12 @@ export async function getUserProfile(userId: string): Promise<UserProfile | null
 
     if (error) {
       console.error('Supabase error getting user profile:', error);
+      const stored = localStorage.getItem(`profile_${userId}`);
+      if (stored) return JSON.parse(stored);
       return null;
     }
 
     if (data) {
-      // JSONB fields are already parsed by Supabase client
-      // Ensure all array fields are actually arrays
       return {
         ...data,
         education: Array.isArray(data.education) ? data.education : [],
@@ -137,12 +156,10 @@ export async function getUserProfile(userId: string): Promise<UserProfile | null
     return null;
   } catch (e) {
     console.warn('Failed to get user profile, using localStorage fallback:', e);
-    // Fallback to localStorage
     const stored = localStorage.getItem(`profile_${userId}`);
     if (!stored) return null;
     
     const parsed = JSON.parse(stored);
-    // Ensure array fields are actually arrays even from localStorage
     return {
       ...parsed,
       education: Array.isArray(parsed.education) ? parsed.education : [],
@@ -156,17 +173,19 @@ export async function getUserProfile(userId: string): Promise<UserProfile | null
 
 // Save user's complete profile
 export async function saveUserProfile(userId: string, profile: Partial<UserProfile>): Promise<void> {
+  // Always save to localStorage immediately as primary/backup
+  localStorage.setItem(`profile_${userId}`, JSON.stringify(profile));
+
+  if (!isSupabaseConfigured) {
+    console.log(`Saved profile locally for ${userId}`);
+    return;
+  }
+
   try {
     console.log(`Saving profile for user ${userId}`, profile);
-    
-    // Always save to localStorage immediately as backup
-    localStorage.setItem(`profile_${userId}`, JSON.stringify(profile));
-    
-    // Prepare data for Supabase
-    // JSONB columns accept arrays directly, no need to stringify
     const profileData = {
       ...profile,
-      id: userId, // Ensure ID is always set
+      id: userId,
       education: profile.education || [],
       experience: profile.experience || [],
       certifications: profile.certifications || [],
@@ -175,28 +194,36 @@ export async function saveUserProfile(userId: string, profile: Partial<UserProfi
       updated_at: new Date().toISOString(),
     };
 
-    console.log('Upserting profile data to Supabase:', profileData);
-
     const { data, error } = await supabase
       .from('user_profiles')
       .upsert(profileData, { onConflict: 'id' })
       .select();
 
     if (error) {
-      console.error('Supabase error saving profile:', error);
-      throw new Error(`Failed to save profile: ${error.message}`);
+      console.warn('Supabase error saving profile (saved to localStorage):', error);
+      return;
     }
 
     console.log('Profile successfully saved to Supabase:', data);
-    
   } catch (e) {
-    console.error('Failed to save profile to Supabase:', e);
-    throw e;
+    console.warn('Failed to save profile to Supabase (saved to localStorage):', e);
   }
 }
 
 // Get current user's saved skills (array of skill ids)
 export async function getUserSkills(userId: string): Promise<string[]> {
+  if (!isSupabaseConfigured) {
+    const stored = localStorage.getItem(`skills_${userId}`);
+    if (stored) {
+      try {
+        return JSON.parse(stored);
+      } catch {
+        // fallback
+      }
+    }
+    return [];
+  }
+
   try {
     const { data, error } = await supabase
       .from('user_skills')
@@ -205,14 +232,13 @@ export async function getUserSkills(userId: string): Promise<string[]> {
       .order('created_at', { ascending: true });
 
     if (error) {
-      console.error('Supabase error getting user skills:', error);
-      // Return empty array if database isn't available rather than throwing
-      return [];
+      console.warn('Supabase error getting user skills, using fallback:', error);
+      const stored = localStorage.getItem(`skills_${userId}`);
+      return stored ? JSON.parse(stored) : [];
     }
     return (data || []).map((row: { skill_id: string }) => row.skill_id);
   } catch (e) {
     console.warn('Failed to get user skills, using local storage fallback:', e);
-    // Fallback to localStorage if Supabase isn't configured
     const stored = localStorage.getItem(`skills_${userId}`);
     return stored ? JSON.parse(stored) : [];
   }
@@ -225,6 +251,7 @@ export async function saveUserSkills(userId: string, skills: string[]): Promise<
     
     // Always save to localStorage immediately as backup
     localStorage.setItem(`skills_${userId}`, JSON.stringify(skills));
+    if (!isSupabaseConfigured) return;
     
     // Fetch existing
     const { data: existing, error: fetchErr } = await supabase
@@ -288,6 +315,7 @@ export async function toggleUserSkill(userId: string, skillId: string, shouldHav
       ? [...new Set([...currentSkills, skillId])]
       : currentSkills.filter(s => s !== skillId);
     localStorage.setItem(`skills_${userId}`, JSON.stringify(updatedSkills));
+    if (!isSupabaseConfigured) return;
     
     if (shouldHave) {
       const { error } = await supabase.from('user_skills').upsert({ user_id: userId, skill_id: skillId }, { onConflict: 'user_id,skill_id' });

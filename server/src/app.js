@@ -96,6 +96,37 @@ const JobSearchSchema = z.object({
   country: z.string().optional(),
 });
 
+const ATSAnalysisRequestSchema = z.object({
+  resume: z.object({
+    text: z.string().min(1).max(50000),
+    skills: z.array(z.string().max(300)).max(200).default([]),
+    experience: z.array(z.any().transform(v => typeof v === 'string' ? v.slice(0, 5000) : JSON.stringify(v).slice(0, 5000))).max(50).default([]),
+    education: z.array(z.any().transform(v => typeof v === 'string' ? v.slice(0, 5000) : JSON.stringify(v).slice(0, 5000))).max(50).default([]),
+    keywords: z.array(z.string().max(300)).max(300).default([]),
+    experienceYears: z.number().min(0).max(80).optional(),
+    sections: z.record(z.any()).optional(),
+  }),
+  jobDescription: z.string().max(30000).nullish(),
+});
+
+const ATSAnalysisResponseSchema = z.object({
+  overall_score: z.number().min(0).max(100),
+  keyword_match_score: z.number().min(0).max(100),
+  skills_match_score: z.number().min(0).max(100),
+  experience_score: z.number().min(0).max(100),
+  education_score: z.number().min(0).max(100),
+  formatting_score: z.number().min(0).max(100),
+  matched_keywords: z.array(z.string().max(100)).max(40),
+  missing_keywords: z.array(z.string().max(100)).max(40),
+  suggestions: z.array(z.object({
+    type: z.string().max(40),
+    priority: z.enum(['critical', 'high', 'medium', 'low']),
+    message: z.string().max(500),
+    impact: z.string().max(100),
+    action: z.string().max(700),
+  })).min(1).max(10),
+});
+
 // Cold email generation schema
 const ColdEmailBodySchema = z.object({
   userId: z.string().min(1),
@@ -964,6 +995,131 @@ ${profileSnapshot?.full_name || 'Your candidate'}
 // Proxies chat completion requests to Groq API so the browser
 // doesn't need direct CORS access or the API key exposed client-side.
 const GROQ_API_KEY = process.env.GROQ_API_KEY || '';
+const GROQ_ATS_MODEL = process.env.GROQ_ATS_MODEL || 'qwen/qwen3.8-27b';
+
+app.get('/api/ats/health', (_req, res) => {
+  res.json({ available: Boolean(GROQ_API_KEY), provider: 'groq', model: GROQ_ATS_MODEL });
+});
+
+const atsRequestWindows = new Map();
+app.post('/api/ats/evaluate', async (req, res) => {
+  if (!GROQ_API_KEY) {
+    return res.status(503).json({ error: 'ATS AI service is not configured' });
+  }
+
+  const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+  const now = Date.now();
+  const window = atsRequestWindows.get(clientIp);
+  if (window && now - window.startedAt < 60_000 && window.count >= 10) {
+    return res.status(429).json({ error: 'ATS analysis limit reached. Try again in a minute.' });
+  }
+  if (!window || now - window.startedAt >= 60_000) {
+    atsRequestWindows.set(clientIp, { startedAt: now, count: 1 });
+  } else {
+    window.count += 1;
+  }
+
+  const parsed = ATSAnalysisRequestSchema.safeParse(req.body);
+  if (!parsed.success) {
+    console.error('ATS request validation error:', parsed.error.format());
+    return res.status(400).json({ error: 'Resume text or job description is invalid' });
+  }
+
+  const { resume, jobDescription } = parsed.data;
+  const systemPrompt = `You are a fair applicant tracking system resume evaluator. Evaluate evidence present in the resume; never invent qualifications or recommend adding skills the candidate does not have. If a job description is supplied, score match to its explicit requirements. Otherwise assess general ATS readability and resume quality. Scores are 0-100 and must be calibrated: explain gaps honestly, avoid guaranteeing interviews, and do not infer protected characteristics. Return concise, specific suggestions. Respond only with JSON matching the required schema.`;
+  const userPrompt = JSON.stringify({
+    resume,
+    target_job_description: jobDescription || null,
+    required_output: {
+      overall_score: 'number 0-100',
+      keyword_match_score: 'number 0-100',
+      skills_match_score: 'number 0-100',
+      experience_score: 'number 0-100',
+      education_score: 'number 0-100',
+      formatting_score: 'number 0-100',
+      matched_keywords: 'array of strings',
+      missing_keywords: 'array of strings',
+      suggestions: [{ type: 'keywords|skills|experience|education|formatting', priority: 'critical|high|medium|low', message: 'specific issue', impact: 'brief likely impact, no guaranteed score gains', action: 'specific truthful next step' }],
+    },
+  });
+
+  try {
+    const groqResponse = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${GROQ_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: GROQ_ATS_MODEL,
+        temperature: 0.1,
+        max_tokens: 2200,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userPrompt },
+        ],
+        response_format: {
+          type: 'json_schema',
+          json_schema: {
+            name: 'ats_resume_analysis',
+            strict: true,
+            schema: {
+              type: 'object',
+              additionalProperties: false,
+              required: ['overall_score', 'keyword_match_score', 'skills_match_score', 'experience_score', 'education_score', 'formatting_score', 'matched_keywords', 'missing_keywords', 'suggestions'],
+              properties: {
+                overall_score: { type: 'number' },
+                keyword_match_score: { type: 'number' },
+                skills_match_score: { type: 'number' },
+                experience_score: { type: 'number' },
+                education_score: { type: 'number' },
+                formatting_score: { type: 'number' },
+                matched_keywords: { type: 'array', items: { type: 'string' } },
+                missing_keywords: { type: 'array', items: { type: 'string' } },
+                suggestions: {
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    additionalProperties: false,
+                    required: ['type', 'priority', 'message', 'impact', 'action'],
+                    properties: {
+                      type: { type: 'string' },
+                      priority: { type: 'string', enum: ['critical', 'high', 'medium', 'low'] },
+                      message: { type: 'string' },
+                      impact: { type: 'string' },
+                      action: { type: 'string' },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      }),
+      signal: AbortSignal.timeout(45_000),
+    });
+
+    if (!groqResponse.ok) {
+      const errorBody = await groqResponse.text();
+      console.error('Groq ATS API error:', groqResponse.status, errorBody.slice(0, 1000));
+      return res.status(groqResponse.status === 429 ? 429 : 502).json({ error: 'ATS AI analysis failed' });
+    }
+
+    const completion = await groqResponse.json();
+    const content = completion.choices?.[0]?.message?.content;
+    if (typeof content !== 'string') throw new Error('Empty model response');
+    const analysis = ATSAnalysisResponseSchema.safeParse(JSON.parse(content));
+    if (!analysis.success) {
+      console.error('Invalid Groq ATS response:', analysis.error.flatten());
+      return res.status(502).json({ error: 'ATS AI returned an invalid analysis' });
+    }
+
+    return res.json({ analysis: analysis.data, model: GROQ_ATS_MODEL });
+  } catch (error) {
+    console.error('Groq ATS evaluation failed:', error);
+    return res.status(502).json({ error: 'ATS AI analysis is temporarily unavailable' });
+  }
+});
 
 app.post('/api/groq/chat', async (req, res) => {
   const apiKey = req.headers['x-groq-api-key'] || GROQ_API_KEY;

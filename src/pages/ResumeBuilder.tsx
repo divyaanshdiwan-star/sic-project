@@ -11,7 +11,8 @@ import { getUserProfile, getUserSkills } from '@/lib/profile';
 import { skillsDatabase } from '@/data/careerData';
 import { FileText, Download, Eye, ArrowLeft, User, GraduationCap, Briefcase, Award, Globe, AlertCircle, CheckCircle, Sparkles, Wand2, Loader2, LayoutTemplate, ArrowUp, ArrowDown, Move, Target, BarChart3 } from 'lucide-react';
 import jsPDF from 'jspdf';
-import { ATSScorerAI } from '@/lib/atsScorerAI';
+import { ATSScorerFallback } from '@/lib/atsScorerAI';
+import { ATSScorerHybrid } from '@/lib/atsScorerHybrid';
 import type { ParsedCV } from '@/lib/cvParser';
 import { aiResumeEnhancer, type EnhancedResume } from '@/lib/aiResumeEnhancer';
 import { BackButton } from '@/components/BackButton';
@@ -80,6 +81,7 @@ interface ATSDetails {
   experience: number;
   education: number;
   formatting: number;
+  source?: 'hybrid' | 'rules';
   suggestions: Array<{
     priority: 'critical' | 'high' | 'medium' | 'low';
     message: string;
@@ -207,7 +209,7 @@ const ResumeBuilder = () => {
     }
   }, [user?.id, user?.email, user?.user_metadata?.full_name]);
 
-  const calculateATSScore = useCallback(async () => {
+  const calculateATSScore = useCallback(async (useAI = false) => {
     if (!resumeData) return;
 
 
@@ -245,9 +247,10 @@ const ResumeBuilder = () => {
 
 
 
-      // Calculate score with AI
-      const scorer = new ATSScorerAI();
-      const scores = await scorer.calculateScore(parsedResume);
+      // Keep automatic scoring local; AI analysis runs only after the user asks for it.
+      const scores = useAI
+        ? await new ATSScorerHybrid().calculateScore(parsedResume)
+        : { ...ATSScorerFallback.calculateScore(parsedResume), source: 'rules' as const };
       setATSScore(scores.overall);
       setATSDetails(scores);
 
@@ -1153,6 +1156,11 @@ const ResumeBuilder = () => {
                         ? '✅ Good, but there\'s room for improvement'
                         : '⚠️ Consider improving for better ATS compatibility'}
                     </CardDescription>
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      {atsDetails?.source === 'hybrid'
+                        ? 'Groq AI feedback combined with local ATS checks. Resume text was sent for this analysis.'
+                        : 'Local ATS checks. Select “Run AI Analysis” to request Groq feedback on your resume text.'}
+                    </p>
                   </div>
                 </div>
                 <div className="text-center md:text-right">
@@ -1219,11 +1227,11 @@ const ResumeBuilder = () => {
                   <Button
                     variant="default"
                     size="sm"
-                    onClick={calculateATSScore}
+                    onClick={() => calculateATSScore(true)}
                     className="flex-1"
                   >
                     <Sparkles className="w-4 h-4 mr-2" />
-                    Recalculate Score
+                    Run AI Analysis
                   </Button>
                 </div>
 

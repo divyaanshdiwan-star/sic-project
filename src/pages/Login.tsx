@@ -8,7 +8,7 @@ import { supabase, isSupabaseConfigured } from '@/lib/supabaseClient';
 import { useAuth } from '@/components/AuthProvider';
 import { toast } from 'sonner';
 import { ModeToggle } from '@/components/mode-toggle';
-import { Eye, EyeOff, Mail, Lock, ArrowRight, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Eye, EyeOff, Mail, Lock, ArrowRight, AlertCircle } from 'lucide-react';
 import { BackButton } from '@/components/BackButton';
 
 const Login = () => {
@@ -82,6 +82,11 @@ const Login = () => {
   };
 
   const sendMagicLink = async () => {
+    if (!isSupabaseConfigured) {
+      toast.error('Supabase is not configured. Add its URL and anon key to the project .env file.');
+      return;
+    }
+
     if (!email) {
       toast.error('Please enter your email address');
       setErrors({ email: 'Email is required for magic link' });
@@ -137,12 +142,12 @@ const Login = () => {
           </p>
         </div>
 
-        {/* Redirect Notice */}
+        {/* Supabase setup status */}
         {!isSupabaseConfigured && (
-          <Alert variant="destructive">
-            <AlertCircle className="h-4 w-4" />
+          <Alert className="border-amber-500/30 bg-amber-500/10 text-amber-900 dark:text-amber-200">
+            <AlertCircle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
             <AlertDescription>
-              Supabase is not configured. Add <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> to your root <code>.env</code> file to enable login.
+              Supabase authentication is not configured. Set <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> in the project <code>.env</code>, then restart the app.
             </AlertDescription>
           </Alert>
         )}
@@ -226,7 +231,7 @@ const Login = () => {
               <Button 
                 className="w-full font-semibold group" 
                 onClick={logIn} 
-                disabled={loading}
+                disabled={loading || !isSupabaseConfigured}
               >
                 {loading ? (
                   <div className="flex items-center gap-2">
@@ -254,7 +259,7 @@ const Login = () => {
                 variant="outline" 
                 className="w-full" 
                 onClick={sendMagicLink} 
-                disabled={loading}
+                disabled={loading || !isSupabaseConfigured}
               >
                 <Mail className="mr-2 h-4 w-4" />
                 Send Magic Link

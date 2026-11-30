@@ -82,7 +82,7 @@ export default function ATSResults() {
             {usedAI ? (
               <Badge className="bg-gradient-to-r from-purple-600 to-blue-600 text-white">
                 <Brain className="w-3 h-3 mr-1" />
-                AI-Powered
+                Groq AI + ATS checks
               </Badge>
             ) : (
               <Badge variant="secondary">
@@ -93,8 +93,8 @@ export default function ATSResults() {
           </div>
           <p className="text-muted-foreground">
             {usedAI 
-              ? "Advanced AI analysis with semantic understanding and personalized feedback"
-              : "Standard rule-based analysis of your resume's ATS compatibility"
+              ? "Semantic resume feedback combined with deterministic ATS checks"
+              : "Local rule-based analysis of your resume's ATS compatibility"
             }
           </p>
         </div>

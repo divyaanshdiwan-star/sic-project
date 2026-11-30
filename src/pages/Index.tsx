@@ -254,7 +254,7 @@ const Index = () => {
   // Welcome Screen
   if (currentStep === 'welcome') {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-black dark:from-slate-950 dark:via-purple-950 dark:to-black relative overflow-hidden">
+      <div className="horizon-home min-h-screen bg-[#f4f1ea] text-[#171717] relative overflow-hidden">
         {/* Subtle Background Elements */}
         <div className="absolute inset-0 pointer-events-none">
           <motion.div
@@ -290,32 +290,32 @@ const Index = () => {
           initial={{ y: -100, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ duration: 0.8, ease: "easeOut" }}
-          className="absolute top-0 left-0 right-0 z-50 pointer-events-auto"
+          className="absolute top-0 left-0 right-0 z-50 pointer-events-auto horizon-nav"
         >
-          <div className="flex items-center justify-between w-full px-6 py-6">
+          <div className="flex items-center justify-between w-full max-w-7xl mx-auto px-5 sm:px-8 py-5">
             {/* Logo */}
             <motion.div
               className="flex items-center"
               whileHover={{ scale: 1.05 }}
             >
-              <HorizonLogo size="md" variant="light" />
+              <HorizonLogo size="md" variant="dark" />
             </motion.div>
 
             {/* Desktop Navigation */}
             <div className="hidden md:flex items-center gap-8">
-              <Link to='/' className='text-white/80 hover:text-white text-sm font-medium transition-colors duration-300 uppercase tracking-wide font-inter'>
+              <Link to='/' className='horizon-nav-link text-sm font-bold transition-colors duration-300 uppercase tracking-wide font-inter'>
                 HOME
               </Link>
-              <button onClick={scrollToFeatures} className='text-white/80 hover:text-white text-sm font-medium transition-colors duration-300 uppercase tracking-wide font-inter'>
+              <button onClick={scrollToFeatures} className='horizon-nav-link text-sm font-bold transition-colors duration-300 uppercase tracking-wide font-inter'>
                 FEATURES
               </button>
-              <Link to='/blog' className='text-white/80 hover:text-white text-sm font-medium transition-colors duration-300 uppercase tracking-wide font-inter'>
+              <Link to='/blog' className='horizon-nav-link text-sm font-bold transition-colors duration-300 uppercase tracking-wide font-inter'>
                 BLOGS
               </Link>
-              <Link to='/insights' className='text-white/80 hover:text-white text-sm font-medium transition-colors duration-300 uppercase tracking-wide font-inter'>
+              <Link to='/insights' className='horizon-nav-link text-sm font-bold transition-colors duration-300 uppercase tracking-wide font-inter'>
                 INSIGHTS
               </Link>
-              <Link to='/community' className='text-white/80 hover:text-white text-sm font-medium transition-colors duration-300 uppercase tracking-wide font-inter'>
+              <Link to='/community' className='horizon-nav-link text-sm font-bold transition-colors duration-300 uppercase tracking-wide font-inter'>
                 COMMUNITY
               </Link>
             </div>
@@ -323,7 +323,7 @@ const Index = () => {
             {/* Mobile Menu Button */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden text-white/80 hover:text-white transition-colors duration-300"
+              className="md:hidden text-[#171717] transition-colors duration-300"
             >
               {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
@@ -332,7 +332,7 @@ const Index = () => {
             <div className="flex items-center gap-4">
               {user ? (
                 <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-                  <Link to="/profile" className="text-white/80 hover:text-white text-sm font-medium transition-colors duration-300 flex items-center gap-2 font-inter">
+                  <Link to="/profile" className="horizon-nav-link text-sm font-bold transition-colors duration-300 flex items-center gap-2 font-inter">
                     <User className="w-4 h-4" />
                     <span className="hidden sm:inline">Profile</span>
                   </Link>
@@ -340,12 +340,12 @@ const Index = () => {
               ) : (
                 <>
                   <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-                    <Link to="/login" className="text-white/80 hover:text-white text-sm font-medium transition-colors duration-300 font-inter">
+                    <Link to="/login" className="horizon-nav-link text-sm font-bold transition-colors duration-300 font-inter">
                       Login
                     </Link>
                   </motion.div>
                   <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-                    <Link to="/signup" className="px-4 py-2 bg-white/10 backdrop-blur-sm rounded-full text-white text-sm font-medium border border-white/20 hover:bg-white/20 transition-all duration-300 font-inter">
+                    <Link to="/signup" className="px-5 py-3 bg-[#ff5a36] rounded-full text-white text-sm font-bold shadow-lg shadow-orange-900/15 hover:bg-[#e94725] transition-all duration-300 font-inter">
                       Sign up
                     </Link>
                   </motion.div>
@@ -361,7 +361,7 @@ const Index = () => {
               initial={{ opacity: 0, y: -20 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
-              className="md:hidden absolute top-full left-0 right-0 bg-black/90 backdrop-blur-sm border-t border-white/10"
+              className="md:hidden absolute top-full left-0 right-0 bg-[#f4f1ea]/95 backdrop-blur-sm border-t border-black/10"
             >
               <div className="px-6 py-4 space-y-4">
                 <Link to='/' className='block text-white/80 hover:text-white text-sm font-medium transition-colors duration-300 uppercase tracking-wide font-inter'>
@@ -385,28 +385,28 @@ const Index = () => {
         </motion.nav>
 
         {/* Hero Section */}
-        <div className="relative z-10 min-h-screen flex items-stretch">
-          <div className="container mx-auto px-4 sm:px-6 pt-24 sm:pt-32 lg:pt-40 pb-16 sm:pb-20 w-full h-full flex items-stretch">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-stretch w-full h-full">
+        <div className="relative z-10 min-h-screen flex items-stretch horizon-hero">
+          <div className="container mx-auto px-4 sm:px-6 pt-28 sm:pt-32 pb-12 w-full flex items-center">
+            <div className="grid grid-cols-1 lg:grid-cols-[1.05fr_.95fr] gap-10 lg:gap-14 items-center w-full max-w-7xl mx-auto">
               {/* Left Content */}
               <motion.div
-                initial={{ x: -50, opacity: 0 }}
-                animate={{ x: 0, opacity: 1 }}
-                transition={{ duration: 0.8, delay: 0.2 }}
-                className="text-left space-y-6 sm:space-y-8 flex flex-col justify-center"
+                initial={{ x: -100, y: 24, rotate: -2, opacity: 0 }}
+                animate={{ x: 0, y: 0, rotate: 0, opacity: 1 }}
+                transition={{ duration: 1.15, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
+                className="text-left space-y-6 sm:space-y-8 flex flex-col justify-center relative z-10"
               >
                 {/* Main Heading */}
                 <div className="space-y-4">
                   {/* HORIZON Title with Gradient Effects */}
                   <motion.div
-                    initial={{ scale: 0.8, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    transition={{ duration: 0.8, delay: 0.3 }}
-                    className="mb-8 relative"
+                    initial={{ scale: 0.55, y: 70, rotate: -8, opacity: 0 }}
+                    animate={{ scale: 1, y: 0, rotate: 0, opacity: 1 }}
+                    transition={{ type: 'spring', stiffness: 95, damping: 16, delay: 0.2 }}
+                    className="mb-3 relative"
                   >
-                    <h1 className="text-6xl sm:text-7xl lg:text-8xl xl:text-9xl font-black leading-none relative z-10">
+                    <h1 className="text-[4.5rem] sm:text-[6rem] lg:text-[7.5rem] xl:text-[8.5rem] font-black leading-[.78] tracking-[-.09em] relative z-10">
                       <motion.span
-                        className="bg-gradient-to-r from-cyan-400 via-purple-500 to-red-500 bg-clip-text text-transparent"
+                        className="horizon-word bg-clip-text text-transparent"
                         animate={{
                           backgroundPosition: ["0% 50%", "100% 50%", "0% 50%"],
                         }}
@@ -476,39 +476,39 @@ const Index = () => {
                   </motion.div>
 
                   <motion.h2
-                    initial={{ y: 30, opacity: 0 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    transition={{ duration: 0.8, delay: 0.6 }}
-                    className="text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-bold text-white leading-tight font-inter"
+                    initial={{ y: 85, skewY: 4, filter: 'blur(12px)', opacity: 0 }}
+                    animate={{ y: 0, skewY: 0, filter: 'blur(0px)', opacity: 1 }}
+                    transition={{ duration: 1.05, delay: 0.42, ease: [0.16, 1, 0.3, 1] }}
+                    className="horizon-headline text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-black leading-[.96] tracking-[-.055em] font-inter"
                   >
-                    <span className="block text-white/70 text-2xl sm:text-3xl lg:text-4xl xl:text-5xl mb-2 font-light">
+                    <span className="block horizon-subline text-xl sm:text-2xl lg:text-3xl mb-3 font-semibold tracking-[-.03em]">
                       The Gateway to
                     </span>
-                    <span className="block bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 bg-clip-text text-transparent font-extrabold">
-                      Discover Perfect
+                    <span className="block horizon-accent font-black">
+                      Your next move.
                     </span>
-                    <span className="block text-white/70 text-2xl sm:text-3xl lg:text-4xl xl:text-5xl mt-2 font-light">
-                      Career Decisions
+                    <span className="block horizon-outline mt-2 font-black">
+                      Made clearer.
                     </span>
                   </motion.h2>
                 </div>
 
                 {/* Description */}
                 <motion.p
-                  initial={{ y: 30, opacity: 0 }}
+                  initial={{ y: 36, opacity: 0 }}
                   animate={{ y: 0, opacity: 1 }}
-                  transition={{ duration: 0.8, delay: 0.6 }}
-                  className="text-lg sm:text-xl text-white/80 leading-relaxed max-w-2xl font-inter font-light"
+                  transition={{ duration: 0.9, delay: 0.65, ease: [0.16, 1, 0.3, 1] }}
+                  className="horizon-description text-base sm:text-lg leading-relaxed max-w-xl font-inter"
                 >
                   Map your skills, explore opportunities, and unlock your professional journey with confidence.
                 </motion.p>
 
                 {/* CTA Button */}
                 <motion.div
-                  initial={{ y: 30, opacity: 0 }}
-                  animate={{ y: 0, opacity: 1 }}
-                  transition={{ duration: 0.8, delay: 0.8 }}
-                  className="pt-4"
+                  initial={{ y: 50, scale: 0.9, opacity: 0 }}
+                  animate={{ y: 0, scale: 1, opacity: 1 }}
+                  transition={{ type: 'spring', stiffness: 120, damping: 15, delay: 0.82 }}
+                  className="pt-1"
                 >
                   {/* Test button for modal */}
                   <motion.div
@@ -517,13 +517,12 @@ const Index = () => {
                   >
                     <Button
                       size="lg"
-                      variant="outline"
                       onClick={() => {
                         setIsAssessmentOpen(true);
                       }}
-                      className="bg-purple-600 text-white hover:bg-purple-700 font-medium px-8 py-4 rounded-2xl transition-all duration-300"
+                      className="horizon-cta bg-[#ff5a36] text-white hover:bg-[#e94725] font-bold px-7 py-6 rounded-full text-base shadow-xl shadow-orange-900/20 transition-all duration-300"
                     >
-                      Test Career Assessment
+                      Find your direction <ArrowRight className="ml-2 h-5 w-5" />
                     </Button>
                   </motion.div>
 
@@ -532,12 +531,13 @@ const Index = () => {
 
               {/* Right Content - Duck Resume Video - Full Coverage */}
               <motion.div
-                initial={{ x: 50, opacity: 0 }}
-                animate={{ x: 0, opacity: 1 }}
-                transition={{ duration: 0.8, delay: 0.4 }}
-                className="relative order-first lg:order-last w-full h-full"
+                initial={{ x: 140, y: 70, scale: 0.72, rotate: 12, opacity: 0 }}
+                animate={{ x: 0, y: 0, scale: 1, rotate: 2, opacity: 1 }}
+                transition={{ type: 'spring', stiffness: 72, damping: 17, delay: 0.35 }}
+                whileHover={{ rotate: 0, scale: 1.025, y: -8 }}
+                className="relative order-first lg:order-last w-full h-full horizon-media-wrap"
               >
-                <div className="relative w-full h-full overflow-hidden">
+                <div className="relative w-full h-full overflow-hidden horizon-media">
                   {/* Video - Full width and height, no borders, covering all space */}
                   <video
                     autoPlay
@@ -923,7 +923,7 @@ const Index = () => {
           <PricingSection />
         </div>
         {/* Community Section */}
-        <div className="relative z-10 bg-gradient-to-br from-indigo-900 via-purple-900 to-violet-900 py-16 sm:py-20 lg:py-24">
+        <section className="horizon-community relative z-10 py-16 sm:py-20 lg:py-24">
           <div className="container mx-auto px-4 sm:px-6 lg:px-8">
             <motion.div
               initial={{ y: 50, opacity: 0 }}
@@ -932,10 +932,10 @@ const Index = () => {
               viewport={{ once: true }}
               className="text-center mb-12 sm:mb-16"
             >
-              <h2 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 bg-clip-text text-transparent mb-4 sm:mb-6">
+              <h2 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black tracking-[-.06em] text-[#171717] mb-4 sm:mb-6">
                 Community
               </h2>
-              <p className="text-lg sm:text-xl text-white/80 max-w-3xl mx-auto px-4">
+              <p className="text-lg sm:text-xl text-[#5c5954] max-w-3xl mx-auto px-4">
                 Join our vibrant community of career-focused professionals sharing insights, opportunities, and success stories
               </p>
             </motion.div>
@@ -957,17 +957,17 @@ const Index = () => {
               >
                 <Button
                   size="lg"
-                  className="bg-white/10 backdrop-blur-sm border border-white/20 text-white hover:bg-white/20 hover:border-white/40 font-medium px-8 py-4 rounded-2xl transition-all duration-300 hover:shadow-lg hover:shadow-white/10 font-inter"
+                  className="bg-[#171717] text-white hover:bg-[#6551d7] font-bold px-8 py-4 rounded-full shadow-xl shadow-black/15 transition-all duration-300 font-inter"
                 >
                   View Full Community →
                 </Button>
               </motion.div>
             </motion.div>
           </div>
-        </div>
+        </section>
 
         {/* Our Mission and About Us Section */}
-        <div className="relative bg-gradient-to-br from-slate-900 via-purple-900 to-black dark:from-slate-950 dark:via-purple-950 dark:to-black py-16 sm:py-20 lg:py-24">
+        <section className="relative bg-gradient-to-br from-slate-900 via-purple-900 to-black dark:from-slate-950 dark:via-purple-950 dark:to-black py-16 sm:py-20 lg:py-24">
           <div className="container mx-auto px-4 sm:px-6 lg:px-8">
             <motion.div
               initial={{ y: 50, opacity: 0 }}
@@ -985,7 +985,6 @@ const Index = () => {
             {/* Mission Section in Geometric Format */}
             <div className="max-w-6xl mx-auto mb-16">
               <div className="relative">
-                {/* Triangle at top - Mission Statement */}
                 <motion.div
                   initial={{ y: -50, opacity: 0 }}
                   whileInView={{ y: 0, opacity: 1 }}
@@ -1001,7 +1000,6 @@ const Index = () => {
                   </div>
                 </motion.div>
 
-                {/* Orange Rectangle - Core Mission */}
                 <motion.div
                   initial={{ y: 50, opacity: 0 }}
                   whileInView={{ y: 0, opacity: 1 }}
@@ -1015,7 +1013,6 @@ const Index = () => {
                   </div>
                 </motion.div>
 
-                {/* Asymmetric Blue and Green Rectangles */}
                 <div className="flex mb-0">
                   <motion.div
                     initial={{ x: -50, opacity: 0 }}
@@ -1030,11 +1027,10 @@ const Index = () => {
                       <div className="text-xs mt-1 opacity-75">Personalized • Actionable • Future-ready</div>
                     </div>
                   </motion.div>
-
                   <motion.div
                     initial={{ x: 50, opacity: 0 }}
                     whileInView={{ x: 0, opacity: 1 }}
-                    transition={{ duration: 0.8, delay: 0.8 }}
+                    transition={{ duration: 0.8, delay: 0.4 }}
                     viewport={{ once: true }}
                     className="bg-green-500 h-48 w-1/2 flex items-center justify-center text-white font-bold px-4"
                   >
@@ -1046,11 +1042,10 @@ const Index = () => {
                   </motion.div>
                 </div>
 
-                {/* Bottom Grey Rectangle - Vision */}
                 <motion.div
                   initial={{ y: 50, opacity: 0 }}
                   whileInView={{ y: 0, opacity: 1 }}
-                  transition={{ duration: 0.8, delay: 1.0 }}
+                  transition={{ duration: 0.8, delay: 0.6 }}
                   viewport={{ once: true }}
                   className="bg-gray-500 h-28 w-1/2 flex items-center justify-center text-white font-bold px-4"
                 >
@@ -1080,7 +1075,7 @@ const Index = () => {
 
             {/* Team Members Spotlight Section */}
             <div className="max-w-7xl mx-auto">
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 lg:gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 lg:gap-8">
                 {/* Team Member 1 - Divyaansh */}
                 <motion.div
                   initial={{ y: 50, opacity: 0 }}
@@ -1111,73 +1106,11 @@ const Index = () => {
                   </div>
                 </motion.div>
 
-                {/* Team Member 2 - Vaasu */}
-                <motion.div
-                  initial={{ y: 50, opacity: 0 }}
-                  whileInView={{ y: 0, opacity: 1 }}
-                  transition={{ duration: 0.8, delay: 0.4 }}
-                  viewport={{ once: true }}
-                  className="flex flex-col items-center group"
-                >
-                  {/* Spotlight Effect */}
-                  <div className="relative mb-6">
-                    <div className="w-32 h-32 bg-gradient-to-br from-green-500 to-teal-600 rounded-full flex items-center justify-center text-white text-4xl font-bold shadow-2xl group-hover:shadow-green-500/25 transition-all duration-300">
-                      V
-                    </div>
-                    {/* Enhanced Spotlight cone effect */}
-                    <div className="absolute -top-12 left-1/2 transform -translate-x-1/2 w-40 h-24 bg-gradient-to-b from-green-400/30 via-green-500/20 to-transparent rounded-t-full blur-sm"></div>
-                    <div className="absolute -top-10 left-1/2 transform -translate-x-1/2 w-32 h-20 bg-gradient-to-b from-teal-400/25 via-teal-500/15 to-transparent rounded-t-full blur-sm"></div>
-                    <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 w-24 h-16 bg-gradient-to-b from-white/20 to-transparent rounded-t-full blur-sm"></div>
-                  </div>
-
-                  {/* Member Info */}
-                  <div className="text-center space-y-2">
-                    <h4 className="text-lg font-bold text-white">Vaasu</h4>
-                    <p className="text-sm text-green-300 font-medium">Full-Stack Developer</p>
-                    <div className="text-xs text-white/70 leading-relaxed">
-                      <div>Node.js • Express • MongoDB</div>
-                      <div>PostgreSQL • Python • Django</div>
-                      <div>FastAPI • AWS • System</div>
-                      <div>REST APIs</div>
-                    </div>
-                  </div>
-                </motion.div>
-
-                {/* Team Member 3 - Mannat */}
-                <motion.div
-                  initial={{ y: 50, opacity: 0 }}
-                  whileInView={{ y: 0, opacity: 1 }}
-                  transition={{ duration: 0.8, delay: 0.6 }}
-                  viewport={{ once: true }}
-                  className="flex flex-col items-center group"
-                >
-                  {/* Spotlight Effect */}
-                  <div className="relative mb-6">
-                    <div className="w-32 h-32 bg-gradient-to-br from-purple-500 to-pink-600 rounded-full flex items-center justify-center text-white text-4xl font-bold shadow-2xl group-hover:shadow-purple-500/25 transition-all duration-300">
-                      M
-                    </div>
-                    {/* Enhanced Spotlight cone effect */}
-                    <div className="absolute -top-12 left-1/2 transform -translate-x-1/2 w-40 h-24 bg-gradient-to-b from-purple-400/30 via-purple-500/20 to-transparent rounded-t-full blur-sm"></div>
-                    <div className="absolute -top-10 left-1/2 transform -translate-x-1/2 w-32 h-20 bg-gradient-to-b from-pink-400/25 via-pink-500/15 to-transparent rounded-t-full blur-sm"></div>
-                    <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 w-24 h-16 bg-gradient-to-b from-white/20 to-transparent rounded-t-full blur-sm"></div>
-                  </div>
-
-                  {/* Member Info */}
-                  <div className="text-center space-y-2">
-                    <h4 className="text-lg font-bold text-white">Mannat</h4>
-                    <p className="text-sm text-purple-300 font-medium">Backend Developer</p>
-                    <div className="text-xs text-white/70 leading-relaxed">
-                      <div>Python • Django • FastAPI</div>
-                      <div>AWS • System Architecture</div>
-                    </div>
-                  </div>
-                </motion.div>
-
                 {/* Team Member 4 - Harshita */}
                 <motion.div
                   initial={{ y: 50, opacity: 0 }}
                   whileInView={{ y: 0, opacity: 1 }}
-                  transition={{ duration: 0.8, delay: 0.8 }}
+                  transition={{ duration: 0.8, delay: 0.4 }}
                   viewport={{ once: true }}
                   className="flex flex-col items-center group"
                 >
@@ -1207,7 +1140,7 @@ const Index = () => {
                 <motion.div
                   initial={{ y: 50, opacity: 0 }}
                   whileInView={{ y: 0, opacity: 1 }}
-                  transition={{ duration: 0.8, delay: 1.0 }}
+                  transition={{ duration: 0.8, delay: 0.6 }}
                   viewport={{ once: true }}
                   className="flex flex-col items-center group"
                 >
@@ -1249,7 +1182,7 @@ const Index = () => {
               </motion.div>
             </div>
           </div>
-        </div>
+        </section>
 
         {/* FAQ Section */}
         <div className="relative bg-gradient-to-br from-indigo-900 via-purple-900 to-violet-900 py-16 sm:py-20 lg:py-24">

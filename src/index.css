@@ -1,10 +1,148 @@
 /* Optimized font loading with font-display: swap */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Poppins:wght@300;400;500;600;700;800;900&family=Sora:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Inter:wght@300;400;500;600;700;800;900&family=Poppins:wght@300;400;500;600;700;800;900&family=Sora:wght@300;400;500;600;700;800&display=swap');
 
 /* stylelint-disable at-rule-no-unknown */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Bold editorial treatment for the landing page */
+.horizon-home {
+  background:
+    radial-gradient(ellipse at 80% 42%, rgba(255, 111, 76, .13), transparent 36%),
+    radial-gradient(ellipse at 10% 12%, rgba(105, 88, 220, .10), transparent 34%),
+    #f4f1ea;
+}
+
+.horizon-nav {
+  position: absolute;
+  padding: 0 max(1rem, calc((100vw - 80rem) / 2));
+}
+
+.horizon-nav > div:first-child {
+  min-height: 76px;
+  border-bottom: 1px solid rgba(23, 23, 23, .12);
+}
+
+.horizon-nav-link { color: #26231f; }
+.horizon-nav-link:hover { color: #f05230; }
+.horizon-mobile-links a,
+.horizon-mobile-links button { color: #26231f; }
+
+.horizon-hero {
+  background-image: radial-gradient(rgba(23, 23, 23, .13) .7px, transparent .7px);
+  background-size: 18px 18px;
+  background-position: right top;
+}
+
+.horizon-word {
+  background-image: linear-gradient(100deg, #ff5a36 5%, #ff5a36 55%, #ff9a38 100%);
+  filter: drop-shadow(5px 6px 0 rgba(23, 23, 23, .12));
+}
+
+.horizon-headline { color: #171717; }
+.horizon-subline { color: #68645f; }
+.horizon-accent { color: #6551d7; }
+.horizon-outline {
+  color: transparent;
+  -webkit-text-stroke: 1.5px #171717;
+}
+.horizon-description { color: #5c5954; }
+
+.horizon-process {
+  background:
+    radial-gradient(ellipse at 18% 26%, rgba(255, 105, 73, .12), transparent 30%),
+    radial-gradient(ellipse at 84% 68%, rgba(101, 81, 215, .11), transparent 34%),
+    radial-gradient(rgba(23, 23, 23, .105) .7px, transparent .7px),
+    #f4f1ea;
+  background-size: auto, auto, 18px 18px, auto;
+}
+
+.horizon-community {
+  background:
+    radial-gradient(ellipse at 14% 18%, rgba(255, 105, 73, .12), transparent 30%),
+    radial-gradient(ellipse at 84% 78%, rgba(101, 81, 215, .11), transparent 34%),
+    radial-gradient(rgba(23, 23, 23, .09) .7px, transparent .7px),
+    #f4f1ea;
+  background-size: auto, auto, 18px 18px, auto;
+}
+
+.horizon-community-showcase {
+  background: linear-gradient(135deg, rgba(255, 255, 255, .82), rgba(245, 241, 234, .72));
+  box-shadow: 0 30px 90px -60px rgba(23, 23, 23, .42);
+}
+
+.horizon-pricing {
+  background:
+    radial-gradient(ellipse at 86% 20%, rgba(255, 105, 73, .12), transparent 31%),
+    radial-gradient(ellipse at 9% 80%, rgba(101, 81, 215, .12), transparent 33%),
+    radial-gradient(rgba(23, 23, 23, .085) .7px, transparent .7px),
+    #f4f1ea;
+  background-size: auto, auto, 18px 18px, auto;
+}
+
+.horizon-process-media video {
+  transform: scale(1.015);
+  transition: transform 1.2s cubic-bezier(.16, 1, .3, 1), filter .8s ease;
+}
+
+.horizon-process-media:hover video {
+  transform: scale(1.08);
+  filter: saturate(1.08) contrast(1.03);
+}
+
+.horizon-media-wrap::before {
+  content: "CAREER, BUT MAKE IT YOURS";
+  position: absolute;
+  z-index: 2;
+  top: 9%;
+  right: -12px;
+  padding: 13px 18px;
+  border: 2px solid #171717;
+  border-radius: 999px;
+  background: #d9ff72;
+  color: #171717;
+  font: 800 10px/1 Inter, sans-serif;
+  letter-spacing: .13em;
+  transform: rotate(7deg);
+  box-shadow: 4px 5px 0 #171717;
+}
+
+.horizon-media {
+  height: clamp(360px, 43vw, 570px);
+  border: 3px solid #171717;
+  border-radius: 46% 46% 28px 28px;
+  background: #e4dafa;
+  box-shadow: 14px 16px 0 #6551d7, 18px 20px 0 #171717;
+  transform: rotate(2deg);
+}
+
+.horizon-media video { mix-blend-mode: multiply; }
+.horizon-media video {
+  transform: scale(1.015);
+  transition: transform 1.1s cubic-bezier(.16, 1, .3, 1), filter .8s ease;
+}
+.horizon-media:hover video {
+  transform: scale(1.09);
+  filter: saturate(1.08) contrast(1.03);
+}
+
+@media (max-width: 1023px) {
+  .horizon-nav { padding: 0 1rem; }
+  .horizon-media-wrap { max-width: 620px; margin: 0 auto; }
+  .horizon-media { height: clamp(320px, 70vw, 500px); }
+}
+
+@media (max-width: 640px) {
+  .horizon-nav > div:first-child { min-height: 68px; }
+  .horizon-media-wrap::before { top: 6%; right: -4px; font-size: 8px; }
+  .horizon-media { border-radius: 42% 42% 20px 20px; box-shadow: 8px 9px 0 #6551d7, 11px 12px 0 #171717; }
+  .horizon-outline { -webkit-text-stroke-width: 1px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .horizon-word { animation: none !important; }
+}
 /* stylelint-enable at-rule-no-unknown */
 
 /* Modern Web3 Font Styles */
@@ -524,4 +662,163 @@ All colors MUST be HSL.
 .resume-container-shadow {
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.1);
   filter: drop-shadow(0 0 30px rgba(255, 255, 255, 0.1));
+}
+
+/* Shared expressive UI layer */
+@keyframes horizon-jiggle {
+  0%, 100% { transform: translateY(-2px) rotate(0deg); }
+  25% { transform: translateY(-2px) rotate(-1.2deg); }
+  75% { transform: translateY(-2px) rotate(1.2deg); }
+}
+
+@keyframes horizon-pop-in {
+  0% { opacity: 0; transform: translateY(12px) scale(.985); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+#root h1,
+#root h2 {
+  font-weight: 800;
+}
+
+#root h3,
+#root h4 {
+  font-weight: 750;
+}
+
+#root strong,
+#root b {
+  font-weight: 800;
+  background-image: linear-gradient(transparent 68%, hsl(var(--accent) / .26) 68%);
+  border-radius: .12em;
+  padding-inline: .04em;
+}
+
+#root em,
+#root i {
+  font-family: 'Caveat', 'Segoe Print', cursive;
+  font-size: 1.14em;
+  font-weight: 700;
+  color: hsl(var(--primary));
+}
+
+#root mark,
+#root .horizon-highlight {
+  color: hsl(var(--foreground));
+  background: linear-gradient(transparent 48%, hsl(68 100% 70% / .9) 48%);
+  padding: 0 .18em .04em;
+  border-radius: .15em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+#root .font-script,
+#root .horizon-script {
+  font-family: 'Caveat', 'Segoe Print', cursive;
+  font-weight: 700;
+  letter-spacing: -.015em;
+}
+
+#root .horizon-button {
+  position: relative;
+  isolation: isolate;
+  transition: transform .22s cubic-bezier(.2,.8,.2,1), box-shadow .22s ease, filter .22s ease;
+}
+
+#root .horizon-button:not(:disabled):hover {
+  transform: translateY(-2px);
+  filter: saturate(1.08);
+  animation: horizon-jiggle .36s ease-in-out;
+}
+
+#root .horizon-button:not(:disabled):active {
+  transform: translateY(0) scale(.97);
+  animation: none;
+}
+
+#root .horizon-card {
+  position: relative;
+  transition: transform .28s cubic-bezier(.2,.8,.2,1), box-shadow .28s ease, border-color .28s ease;
+}
+
+#root .horizon-card:hover {
+  transform: translateY(-4px);
+  border-color: hsl(var(--primary) / .34);
+  box-shadow: 0 16px 36px -22px hsl(var(--primary) / .5), 0 8px 18px -14px hsl(var(--foreground) / .3);
+}
+
+#root a:not([class*="no-underline"]) {
+  text-decoration-color: transparent;
+  text-underline-offset: .22em;
+  transition: color .2s ease, text-decoration-color .2s ease, transform .2s ease;
+}
+
+#root a:not([class*="no-underline"]):hover {
+  text-decoration-color: currentColor;
+}
+
+#root input,
+#root textarea,
+#root select {
+  transition: border-color .2s ease, box-shadow .2s ease, background-color .2s ease;
+}
+
+#root input:focus-visible,
+#root textarea:focus-visible,
+#root select:focus-visible {
+  box-shadow: 0 0 0 3px hsl(var(--ring) / .16);
+}
+
+#root :focus-visible {
+  outline-offset: 3px;
+}
+
+#root .horizon-enter {
+  animation: horizon-pop-in .45s cubic-bezier(.2,.8,.2,1) both;
+}
+
+.horizon-site-header {
+  box-shadow: 0 8px 24px -24px hsl(var(--foreground) / .65);
+}
+
+.horizon-site-nav {
+  scrollbar-width: none;
+}
+
+.horizon-site-nav::-webkit-scrollbar { display: none; }
+
+::selection {
+  color: hsl(var(--primary-foreground));
+  background: hsl(var(--primary) / .78);
+}
+
+@media (max-width: 900px) {
+  .horizon-header-row { flex-wrap: wrap; }
+  .horizon-header-row > a:first-child { margin-right: auto; }
+  .horizon-site-nav {
+    order: 3;
+    flex: 1 0 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    padding: .5rem 0 .2rem;
+    gap: .25rem !important;
+  }
+  .horizon-site-nav > a,
+  .horizon-site-nav > button { flex: 0 0 auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #root *,
+  #root *::before,
+  #root *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+
+  #root .horizon-button:hover,
+  #root .horizon-card:hover {
+    transform: none;
+  }
 }

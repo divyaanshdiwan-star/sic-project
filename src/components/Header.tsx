@@ -14,15 +14,15 @@ export const Header = ({ showBackButton = true, className = '' }: HeaderProps) =
   const { user } = useAuth();
 
   return (
-    <header className={`sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 ${className}`}>
+    <header className={`horizon-site-header sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 ${className}`}>
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-3">
-        <div className="flex items-center justify-between">
+        <div className="horizon-header-row flex items-center justify-between">
           {/* Logo */}
           <Link to="/" className="flex items-center">
             <HorizonLogo size="md" variant="dark" />
           </Link>
 
-          <nav className="flex items-center space-x-1 sm:space-x-6">
+          <nav className="horizon-site-nav flex items-center space-x-1 sm:space-x-6">
             {showBackButton && (
               <Link 
                 to="/" 
